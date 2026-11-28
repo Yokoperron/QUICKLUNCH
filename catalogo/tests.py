@@ -1,35 +1,35 @@
 import filecmp
 
-from django.test import TestCase, RequestFactory
+from django.test import TestCase, override_settings
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.contrib.auth.models import User
 from django.conf import settings
 from django.urls import reverse
 
 from .models import Producto
-from catalogo import views
 
 MIME_JPG = 'image/jpeg'
 MIME_PNG = 'image/png'
 
-def archivo_post(path, tipo_mime):
-    """Función de ayuda para subir archivos en requests POST."""
-    with open(path, 'rb') as fh:
-        contenido = fh.read()
+def _debug_respuesta(respuesta):
+    """Permite diagnosticar problemas de una respuesta."""
+    print("Status:", respuesta.status_code)
 
-    return SimpleUploadedFile(
-        name=f"test_{path}",
-        content=contenido,
-        content_type=tipo_mime
-    )
+    # Si es 301 o 302, verifica a dónde redirige realmente:
+    if respuesta.status_code in (301, 302):
+        print("Redirige a:", respuesta.url)
 
+    # Si es 200 y usa un Form de Django, imprime los errores de validación:
+    if respuesta.context and "form" in respuesta.context:
+        print("Errores del form:", respuesta.context["form"].errors)
+
+
+TEMP_MEDIA_ROOT = settings.BASE_DIR / 'media_testrun'
 
 # Create your tests here.
+@override_settings(MEDIA_ROOT=TEMP_MEDIA_ROOT)
 class MenuTests(TestCase):
     def setUp(self):
-        self.factory = RequestFactory()
         self.imagenes_dir = settings.BASE_DIR / 'imagenes_prueba'
-        self.user = User.objects.create_user(username="tester", password="123")
 
     def validar_objeto(self, objeto, **kwargs):
         """Función de ayuda para validar datos de un objeto del modelo. Si
@@ -49,21 +49,18 @@ class MenuTests(TestCase):
         cant_objetos_inicial = Producto.objects.count()
         imagen_producto = self.imagenes_dir / 'empanadas.jpg'
 
-        datos_producto = {
-            'nombre': 'Empanada de pino',
-            'descripcion': 'Una empanada de pino fresca y casera',
-            'precio': 3000,
-            'imagen': archivo_post(imagen_producto, MIME_JPG),
-        }
+        with open(imagen_producto, 'rb') as fh_imagen:
+            datos_producto = {
+                'nombre': 'Empanada de pino',
+                'descripcion': 'Una empanada de pino fresca y casera',
+                'precio': 3000,
+                'imagen': fh_imagen,
+            }
 
-        request = self.factory.post(
-            reverse("registrar_producto"),
-            data = datos_producto,
-        )
-
-        request.user = self.user
-
-        respuesta = views.registrar_producto(request)
+            respuesta = self.client.post(
+                reverse("registrar_producto"),
+                datos_producto,
+            )
 
         # Probar si la aplicación indica que POST tuvo exito en la respuesta
         self.assertEqual(respuesta.status_code, 302)
