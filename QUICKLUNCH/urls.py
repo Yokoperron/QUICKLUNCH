@@ -37,9 +37,18 @@ urlpatterns = [
 
     #habilitar producto
     path('producto/habilitar/<int:id>/', habilitar_producto, name='habilitar_producto'),
-    
 
+    #Menus
+    path('menus/', lista_menus, name='lista_menus'),
 
+    #CrearMenu
+    path('menus/crear/', crear_menu, name='crear_menu'),
+
+    # Eliminar menu
+    path('menus/eliminar/<int:id>/', eliminar_menu, name='eliminar_menu'),
+
+    #Ver historial
+    path('historial/', ver_historial, name='ver_historial'),
 ]
 
 # Configuración para visualizar imágenes durante el desarrollo

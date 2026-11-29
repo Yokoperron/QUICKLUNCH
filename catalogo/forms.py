@@ -1,6 +1,6 @@
 
 from django import forms
-from .models import Producto
+from .models import *
 
 
 class ProductoForm(forms.ModelForm):
@@ -44,3 +44,38 @@ class ProductoForm(forms.ModelForm):
             )
 
         return precio
+
+
+class MenuForm(forms.Form):
+
+    fecha = forms.DateField(
+        label='Fecha del menú',
+        widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'})
+    )
+
+    productos = forms.ModelMultipleChoiceField(
+        queryset=Producto.objects.filter(activo=True),
+        widget=forms.CheckboxSelectMultiple,
+        label='Seleccionar productos'
+    )
+
+    def clean_fecha(self):
+        fecha = self.cleaned_data['fecha']
+
+        if Menu.objects.filter(fecha=fecha).exists():
+            raise forms.ValidationError(
+                'Ya existe un menú para esta fecha.'
+            )
+
+        return fecha
+    
+    def clean_productos(self):
+        productos = self.cleaned_data['productos']
+
+        for producto in productos:
+            if not producto.activo:
+                raise forms.ValidationError(
+                    'No puedes agregar productos deshabilitados.'
+                )
+
+        return productos

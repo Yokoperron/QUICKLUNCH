@@ -42,3 +42,44 @@ class Producto(models.Model):
 
     def __str__(self):
         return self.nombre
+
+
+class Menu (models.Model):
+    
+    fecha= models.DateField(unique=True)
+
+    def __str__(self):
+        return f"Menu del {self.fecha}"
+
+class MenuProducto(models.Model):
+    menu = models.ForeignKey(
+        Menu,
+        on_delete=models.CASCADE,
+        related_name='productos'
+    )
+
+    producto = models.ForeignKey(
+        Producto,
+        on_delete=models.CASCADE
+        )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['menu', 'producto'],
+                name='producto_unico_por_menu'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.producto.nombre} - {self.menu.fecha}"
+
+
+class Historial(models.Model):
+    usuario = models.CharField(max_length=150)
+    accion = models.CharField(max_length=100)
+    descripcion = models.CharField(max_length=255)
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.accion} - {self.usuario}"
