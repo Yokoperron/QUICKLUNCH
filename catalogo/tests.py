@@ -4,6 +4,7 @@ from django.test import TestCase, override_settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.conf import settings
 from django.urls import reverse
+from django.contrib.auth.models import User
 
 from .models import Producto
 
@@ -31,6 +32,13 @@ class MenuTests(TestCase):
     def setUp(self):
         self.imagenes_dir = settings.BASE_DIR / 'imagenes_prueba'
 
+    # Borra TEMP_MEDIA_ROOT al terminar de ejecutar las pruebas
+    @classmethod
+    def tearDownClass(cls):
+        import shutil
+        shutil.rmtree(TEMP_MEDIA_ROOT, ignore_errors=True)
+        super().tearDownClass()
+
     def validar_objeto(self, objeto, **kwargs):
         """Función de ayuda para validar datos de un objeto del modelo. Si
         los valores del objeto coinciden con los valores en kwargs para
@@ -48,6 +56,9 @@ class MenuTests(TestCase):
         """Se debe registrar el producto de forma correcta."""
         cant_objetos_inicial = Producto.objects.count()
         imagen_producto = self.imagenes_dir / 'empanadas.jpg'
+        user = User.objects.create_user(username='tester', password='123')
+
+        self.client.force_login(user)
 
         with open(imagen_producto, 'rb') as fh_imagen:
             datos_producto = {
@@ -85,6 +96,8 @@ class MenuTests(TestCase):
         self.assertTrue(
             filecmp.cmp(objeto_creado.imagen.path, imagen_producto)
         )
+
+        user.delete()
 
 
     def test_editar_producto(self):
