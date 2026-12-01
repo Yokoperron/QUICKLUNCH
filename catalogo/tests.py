@@ -5,6 +5,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.conf import settings
 from django.urls import reverse
 from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 from .models import Producto
 
@@ -29,8 +30,17 @@ TEMP_MEDIA_ROOT = settings.BASE_DIR / 'media_testrun'
 # Create your tests here.
 @override_settings(MEDIA_ROOT=TEMP_MEDIA_ROOT)
 class MenuTests(TestCase):
+    # Crear usuario e iniciar sesion después de cada prueba
     def setUp(self):
         self.imagenes_dir = settings.BASE_DIR / 'imagenes_prueba'
+        self.user = User.objects.create_user(username='tester', password='123')
+        self.client.force_login(self.user)
+
+    # Cerrar sesion y elininar usuario después de cada prueba
+    def tearDown(self):
+        self.client.logout()
+        self.user.delete()
+        return super().tearDown()
 
     # Borra TEMP_MEDIA_ROOT al terminar de ejecutar las pruebas
     @classmethod
@@ -54,12 +64,12 @@ class MenuTests(TestCase):
 
     def test_registrar_producto(self):
         """Se debe registrar el producto de forma correcta."""
+        self.client.force_login(self.user)
+
         cant_objetos_inicial = Producto.objects.count()
+
+        # Request a la vista
         imagen_producto = self.imagenes_dir / 'empanadas.jpg'
-        user = User.objects.create_user(username='tester', password='123')
-
-        self.client.force_login(user)
-
         with open(imagen_producto, 'rb') as fh_imagen:
             datos_producto = {
                 'nombre': 'Empanada de pino',
@@ -97,11 +107,64 @@ class MenuTests(TestCase):
             filecmp.cmp(objeto_creado.imagen.path, imagen_producto)
         )
 
-        user.delete()
+        self.client.logout()
 
 
     def test_editar_producto(self):
         """Se debe editar los datos de un producto registrado de forma correcta."""
+        objeto_inicial = Producto.objects.first()
+
+        if objeto_inicial is None:
+            ruta_imagen = self.imagenes_dir / 'empanadas.jpg'
+            with open(ruta_imagen, 'rb') as fh_imagen:
+                imagen = SimpleUploadedFile(
+                    ruta_imagen.name,
+                    fh_imagen.read(),
+                    content_type="image/jpeg"
+                )
+
+                objeto_inicial = Producto.objects.create(
+                    nombre = 'Empanada de pino',
+                    descripcion = 'Una empanada de pino fresca y casera',
+                    precio = 3000,
+                    imagen = imagen,
+                )
+
+        cant_objetos_inicial = Producto.objects.count()
+
+        # Request a la vista
+        nuevos_datos = {
+            'nombre': 'Empanada de queso',
+            'descripcion': 'Una empanada de queso mantecoso',
+            'precio': 2000,
+        }
+
+        respuesta = self.client.post(
+            reverse("editar_producto", kwargs={'id': objeto_inicial.pk}),
+            nuevos_datos,
+        )
+
+        # Probar si la aplicación indica que POST tuvo exito en la respuesta
+        self.assertEqual(respuesta.status_code, 302)
+
+        # Probar que no se hayan creado ni eliminado productos en la BD
+        self.assertEqual(Producto.objects.count(), cant_objetos_inicial)
+
+        # Probar si el producto se editó correctamente
+        objeto_editado = Producto.objects.get(pk=objeto_inicial.pk)
+
+        self.assertTrue(self.validar_objeto(
+            objeto_editado,
+            nombre=nuevos_datos['nombre'],
+            descripcion=nuevos_datos['descripcion'],
+            precio=nuevos_datos['precio'],
+        ))
+
+        # Probar que no se hayan editado otros campos
+        self.assertEqual(objeto_inicial.imagen.name, objeto_editado.imagen.name)
+        self.assertEqual(objeto_inicial.fecha_creacion, objeto_editado.fecha_creacion)
+
+        self.client.logout()
 
     def test_habilitar_producto(self):
         """Se debe habilitar un producto registrado correctamente."""
