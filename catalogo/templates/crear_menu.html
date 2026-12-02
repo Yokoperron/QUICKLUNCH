@@ -23,7 +23,7 @@
             </a>
 
             <ul class="navbar-nav ms-auto">
-                <li class="nav-item d-flex">
+                <li class="nav-item d-flex align-items-center">
                     <a class="nav-link" href="{% url 'admin:index' %}">
                         Administrador
                     </a>
@@ -33,6 +33,10 @@
                     <a class="nav-link" href="{% url 'lista_menus' %}">
                         Menú
                     </a>
+                    <form method="post" action="/logout/">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger ms-2">Salir</button>
+                    </form>
                 </li>
             </ul>
 
