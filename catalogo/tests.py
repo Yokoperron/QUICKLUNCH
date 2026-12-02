@@ -64,8 +64,6 @@ class MenuTests(TestCase):
 
     def test_registrar_producto(self):
         """Se debe registrar el producto de forma correcta."""
-        self.client.force_login(self.user)
-
         cant_objetos_inicial = Producto.objects.count()
 
         # Request a la vista
@@ -164,8 +162,6 @@ class MenuTests(TestCase):
         self.assertEqual(objeto_inicial.imagen.name, objeto_editado.imagen.name)
         self.assertEqual(objeto_inicial.fecha_creacion, objeto_editado.fecha_creacion)
 
-        self.client.logout()
-
     def test_habilitar_producto(self):
         """Se debe habilitar un producto registrado correctamente."""
 
@@ -181,3 +177,46 @@ class MenuTests(TestCase):
     def test_duplicado(self):
         """La aplicacion debe rechazar el registro de un producto
         que ya fue registrado antes."""
+        # Request a la vista
+        imagen_producto = self.imagenes_dir / 'humitas.jpg'
+        with open(imagen_producto, 'rb') as fh_imagen:
+            datos_producto = {
+                'nombre': 'Humitas',
+                'descripcion': 'Humitas con albahaca',
+                'precio': 2700,
+                'imagen': fh_imagen,
+            }
+
+            respuesta = self.client.post(
+                reverse("registrar_producto"),
+                datos_producto,
+            )
+
+            # Probar si la aplicación indica que POST tuvo exito en la respuesta
+            self.assertEqual(respuesta.status_code, 302)
+            cant_objetos_inicial = Producto.objects.count()
+
+            # El nuevo producto se debe rechazar ya existe un producto
+            # con el mismo nombre. Se cambian los datos para ver si se
+            # registra el nuevo producto.
+            datos_producto = {
+                'nombre': 'Humitas',
+                'descripcion': 'Humitas con cebolla',
+                'precio': 999000,
+                'imagen': fh_imagen,
+            }
+
+
+            # Intentar registrar la respuesta con otro request.
+            respuesta = self.client.post(
+                reverse("registrar_producto"),
+                datos_producto,
+            )
+
+        # Probar que no se hayan creado ni eliminado productos en la BD
+        self.assertEqual(Producto.objects.count(), cant_objetos_inicial)
+
+        # Probar que no existe un objeto con los nuevos datos
+        with self.assertRaises(Producto.DoesNotExist):
+            Producto.objects.get(descripcion='Humitas con cebolla')
+            Producto.objects.get(precio=999000)
