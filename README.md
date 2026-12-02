@@ -33,3 +33,30 @@ py -m venv .venv
 ```
 pip install -r requirements.txt
 ```
+
+
+5. Ejecuta las migraciones.
+
+```
+python manage.py migrate
+```
+
+## Importación de datos iniciales
+
+Este comando importará los datos iniciales y usuarios de ejemplo:
+
+```
+python manage.py loaddata datos_iniciales.json
+```
+
+O alternativamente puedes ejecutar `poblar.sql` en la base de datos después de hacer las migraciones para poblar solo los datos.
+
+## Credenciales de ejemplo
+
+| Usuario | Contraseña |
+| --- | --- |
+| Juan | `Choripan` |
+| Maria | `Choripan` |
+| admin | `admin`|
+
+Solo admin puede ingresar al sitio admin de Django en `/admin`.
