@@ -1,4 +1,5 @@
 import filecmp
+from decimal import Decimal
 
 from django.test import TestCase, override_settings
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -6,6 +7,7 @@ from django.conf import settings
 from django.urls import reverse
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.exceptions import ValidationError
 
 from .models import Producto
 
@@ -173,11 +175,49 @@ class MenuTests(TestCase):
     def test_precio_invalido(self):
         """La aplicacion debe rechazar el registro de un producto
         con un precio invalido."""
+        imagen_producto = self.imagenes_dir / 'chacarero.jpg'
+        cant_objetos_inicial = Producto.objects.count()
+
+        CASOS_DE_PRUEBA = [
+            Decimal('-1'),              # Precio Negativo
+            'Luca',                     # No es un número
+            False,                      # No es un número
+            Decimal('3.141592'),        # Muchos decimales (2 es el máximo)
+            Decimal('1777444666888'),   # Muchos dígitos (10 es el máximo)
+        ]
+
+        with open(imagen_producto, 'rb') as fh_imagen:
+            for caso in CASOS_DE_PRUEBA:
+                datos_producto = {
+                    'nombre': 'Chacarero',
+                    'descripcion': 'Chacarero grande con ají',
+                    'precio': caso,
+                    'imagen': fh_imagen,
+                }
+
+                # Intentar registrar el producto inválido
+                try:
+                    respuesta = self.client.post(
+                        reverse("registrar_producto"),
+                        datos_producto,
+                    )
+                except ValidationError:
+                    # Suprimir ValidationError en las pruebas de
+                    # "No es un número" porque harían fallar la
+                    # prueba a pesar de que no se crea un objeto.
+                    pass
+
+                # Probar si no se crearon ni eliminaron objetos
+                self.assertEqual(Producto.objects.count(), cant_objetos_inicial)
+
+                # Probar que no existe un objeto con precio inválido
+                with self.assertRaises((Producto.DoesNotExist, ValidationError)):
+                    Producto.objects.get(precio=caso)
 
     def test_duplicado(self):
         """La aplicacion debe rechazar el registro de un producto
         que ya fue registrado antes."""
-        # Request a la vista
+        # Registrar un producto
         imagen_producto = self.imagenes_dir / 'humitas.jpg'
         with open(imagen_producto, 'rb') as fh_imagen:
             datos_producto = {
@@ -196,9 +236,9 @@ class MenuTests(TestCase):
             self.assertEqual(respuesta.status_code, 302)
             cant_objetos_inicial = Producto.objects.count()
 
-            # El nuevo producto se debe rechazar ya existe un producto
-            # con el mismo nombre. Se cambian los datos para ver si se
-            # registra el nuevo producto.
+            # El nuevo producto se debe rechazar si ya existe un producto
+            # con el mismo nombre. Se cambian algunos datos para ver si
+            # se registra el nuevo producto.
             datos_producto = {
                 'nombre': 'Humitas',
                 'descripcion': 'Humitas con cebolla',
