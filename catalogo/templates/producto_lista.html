@@ -22,9 +22,15 @@
             </a>
 
             <ul class="navbar-nav ms-auto">
-                <li class="nav-item">
+                <li class="nav-item d-flex">
                     <a class="nav-link" href="{% url 'admin:index' %}">
                         Administrador
+                    </a>
+                    <a class="nav-link" href="{% url 'producto_lista' %}">
+                        Productos
+                    </a>
+                    <a class="nav-link" href="{% url 'lista_menus' %}">
+                        Menú
                     </a>
                 </li>
             </ul>
