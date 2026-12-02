@@ -16,16 +16,25 @@
     <!-- BARRA DE NAVEGACIÓN -->
     <nav class="navbar">
         <div class="container">
-
             <a class="navbar-brand" href="/">
                 QuickLunch
             </a>
 
             <ul class="navbar-nav ms-auto">
-                <li class="nav-item">
+                <li class="nav-item d-flex align-items-center">
                     <a class="nav-link" href="{% url 'admin:index' %}">
                         Administrador
                     </a>
+                    <a class="nav-link" href="{% url 'producto_lista' %}">
+                        Productos
+                    </a>
+                    <a class="nav-link" href="{% url 'lista_menus' %}">
+                        Menú
+                    </a>
+                    <form method="post" action="/logout/">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger ms-2">Salir</button>
+                    </form>
                 </li>
             </ul>
 
@@ -52,7 +61,7 @@
                 </p>
             </div>
 
-            {% if user.is_authenticated and user.is_staff %}
+            {% if user.is_authenticated %}
                 <a href="{% url 'crear_menu' %}" class="btn btn-warning mt-3">
                     + Crear menú
                 </a>
@@ -114,7 +123,7 @@
                         </ul>
 
                         <!-- ELIMINAR MENU -->
-                        {% if user.is_authenticated and user.is_staff %}
+                        {% if user.is_authenticated %}
                             <hr>
 
                             <form method="POST"
@@ -146,7 +155,7 @@
                         Cuando crees un menú, aparecerá aquí.
                     </p>
 
-                    {% if user.is_authenticated and user.is_staff %}
+                    {% if user.is_authenticated %}
                         <a href="{% url 'crear_menu' %}" class="btn btn-warning">
                             Crear primer menú
                         </a>
