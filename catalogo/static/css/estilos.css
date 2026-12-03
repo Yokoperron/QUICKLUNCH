@@ -170,3 +170,228 @@ footer {
         padding: 22px;
     }
 }
+
+
+/* ==========================================
+   LOGIN - QUICKLUNCH
+========================================== */
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #fffbea;
+}
+
+.login-container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 50px 15px;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 430px;
+    background: white;
+    padding: 40px;
+    border-radius: 18px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.09);
+}
+
+.login-icon {
+    width: 75px;
+    height: 75px;
+    background: #fff3cd;
+    color: #d69e00;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 35px;
+    margin: 0 auto 20px;
+}
+
+.login-card h2 {
+    font-weight: 800;
+    text-align: center;
+    color: #292929;
+}
+
+.login-description {
+    text-align: center;
+    color: #777;
+    margin-bottom: 30px;
+}
+
+.form-control {
+    padding: 12px;
+    border-radius: 9px;
+}
+
+.btn-login {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 9px;
+    background: #198754;
+    color: white;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+.btn-login:hover {
+    background: #146c43;
+    color: white;
+    transform: translateY(-2px);
+}
+
+.back-link {
+    display: block;
+    text-align: center;
+    margin-top: 22px;
+    color: #198754;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+.error-message {
+    background: #f8d7da;
+    color: #842029;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 18px;
+}
+
+
+
+/* ==========================================
+   CREAR MENU - QUICKLUNCH
+========================================== */
+
+.formulario-menu {
+    padding: 30px;
+    border-radius: 15px;
+}
+
+.opcion-producto-menu {
+    background-color: #fff;
+    border: 1px solid #e8eee9 !important;
+    border-radius: 10px;
+    transition: 0.2s;
+}
+
+.opcion-producto-menu:hover {
+    background-color: #fff8e5;
+    border-color: #319765 !important;
+}
+
+.opcion-producto-menu input,
+.opcion-producto-menu label {
+    cursor: pointer;
+}
+
+
+
+/* ==========================================
+   HISTORIAL - QUICKLUNCH
+========================================== */
+
+.tabla-historial {
+    background: white;
+    border-radius: 15px;
+    border: 1px solid #e8eee9;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.tabla-historial table {
+    vertical-align: middle;
+}
+
+.tabla-historial thead th {
+    background-color: #174c36;
+    color: white;
+    padding: 15px;
+    border: none;
+}
+
+.tabla-historial tbody td {
+    padding: 14px 15px;
+    color: #26352d;
+}
+
+.tabla-historial tbody tr:hover {
+    background-color: #fff8e5;
+}
+
+
+/* ==========================================
+   LISTA DE MENUS - QUICKLUNCH
+========================================== */
+
+.tarjeta-menu {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.tarjeta-menu .list-group {
+    margin-bottom: 15px;
+}
+
+.tarjeta-menu form {
+    margin-top: auto;
+}
+
+.tarjeta-menu .list-group-item {
+    background-color: transparent;
+    color: #26352d;
+    border-color: #e8eee9;
+    padding: 12px 5px;
+}
+
+
+
+
+
+/* ==========================================
+   AGREGAR Y EDITAR PRODUCTOS - QUICKLUNCH
+========================================== */
+
+.vista-previa-imagen {
+    display: none;
+    width: 100%;
+    max-width: 300px;
+    height: 200px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid #e8eee9;
+}
+
+/* ==========================================
+   PRODUCTO LISTA - QUICKLUNCH
+========================================== */
+
+/* Imágenes de productos */
+.producto-imagen {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+}
+
+/* Imágenes de productos deshabilitados */
+.producto-imagen-deshabilitado {
+    opacity: 0.4;
+}
+
+/* Mensaje cuando no hay resultados */
+#sin-resultados {
+    display: none;
+}

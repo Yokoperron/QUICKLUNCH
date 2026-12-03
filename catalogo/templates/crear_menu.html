@@ -27,15 +27,20 @@
                     <a class="nav-link" href="{% url 'admin:index' %}">
                         Administrador
                     </a>
+
                     <a class="nav-link" href="{% url 'producto_lista' %}">
                         Productos
                     </a>
+
                     <a class="nav-link" href="{% url 'lista_menus' %}">
                         Menú
                     </a>
+
                     <form method="post" action="/logout/">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-danger ms-2">Salir</button>
+                        <button type="submit" class="btn btn-danger ms-2">
+                            Salir
+                        </button>
                     </form>
                 </li>
             </ul>
@@ -57,18 +62,15 @@
         <div class="row justify-content-center">
             <div class="col-lg-8">
 
-                <div class="producto">
-                    
+                <div class="producto formulario-menu">
 
                     <h2 class="fw-bold mb-2">
                         Configuración del menú
                     </h2>
-                    
 
                     <p class="text-secondary mb-4">
                         Selecciona la fecha y los productos que estarán disponibles.
                     </p>
-                    
 
                     {% if messages %}
                         {% for message in messages %}
@@ -112,7 +114,7 @@
                             {% for checkbox in formulario.productos %}
                                 <div class="col-md-6">
 
-                                    <div class="form-check border rounded p-3 ps-5">
+                                    <div class="form-check border rounded p-3 ps-5 opcion-producto-menu">
                                         {{ checkbox.tag }}
 
                                         <label class="form-check-label fw-semibold">
@@ -150,7 +152,6 @@
                             </a>
 
                         </div>
-                        
 
                     </form>
 

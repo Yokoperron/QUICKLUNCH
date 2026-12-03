@@ -1,3 +1,4 @@
+
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
@@ -33,11 +34,12 @@
                     </a>
                     <form method="post" action="/logout/">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-danger ms-2">Salir</button>
+                        <button type="submit" class="btn btn-danger ms-2">
+                            Salir
+                        </button>
                     </form>
                 </li>
             </ul>
-
         </div>
     </nav>
 
@@ -85,7 +87,7 @@
 
                 <div class="col-md-6 col-lg-4">
 
-                    <div class="producto">
+                    <div class="producto tarjeta-menu">
 
                         <span class="badge bg-success mb-3">
                             Menú registrado
