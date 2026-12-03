@@ -30,7 +30,7 @@ class ProductoForm(forms.ModelForm):
                 'class': 'form-control',
                 'placeholder': 'Precio del producto',
                 'min': '0',
-                'step': '0'
+                'step': '0.01'
             }),
 
             

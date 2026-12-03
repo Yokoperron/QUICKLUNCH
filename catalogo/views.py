@@ -20,7 +20,7 @@ def registrar_historial(request, accion, descripcion):
 
 #REGISTRAR PRODUCTOS
 
-@login_required
+@staff_member_required(login_url='/acceso-admin/')
 def registrar_producto(request):
     if request.method == 'POST':
         formulario = ProductoForm(request.POST, request.FILES)
@@ -109,7 +109,7 @@ def producto_lista(request):
 
 # EDITAR PRODUCTO
 
-@login_required
+@staff_member_required(login_url='/acceso-admin/')
 def editar_producto(request, id):
 
     producto = get_object_or_404(Producto, id=id)
@@ -143,7 +143,7 @@ def editar_producto(request, id):
     )
 
 # DESHABILITAR PRODUCTO
-@login_required
+@staff_member_required(login_url='/acceso-admin/')
 @require_POST
 def deshabilitar_producto(request, id):
     producto = get_object_or_404(Producto, id=id)
@@ -165,7 +165,7 @@ def deshabilitar_producto(request, id):
 
 
 # HABILITAR PRODUCTO
-@login_required
+@staff_member_required(login_url='/acceso-admin/')
 @require_POST
 def habilitar_producto(request, id):
     producto = get_object_or_404(Producto, id=id)
@@ -187,7 +187,7 @@ def habilitar_producto(request, id):
 
 ####CREAR MENU######
 
-@login_required
+@staff_member_required(login_url='/acceso-admin/')
 def crear_menu(request):
 
     if request.method == 'POST':
@@ -245,7 +245,7 @@ def lista_menus(request):
 
 # ELIMINAR MENU
 
-@login_required
+@staff_member_required(login_url='/acceso-admin/')
 @require_POST
 def eliminar_menu(request, id):
 
@@ -268,7 +268,7 @@ def eliminar_menu(request, id):
 
 # VER HISTORIAL
 
-@login_required
+@staff_member_required(login_url='/acceso-admin/')
 def ver_historial(request):
 
     historial = Historial.objects.all().order_by('-fecha')

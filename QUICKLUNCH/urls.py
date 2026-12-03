@@ -19,13 +19,20 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from catalogo.views import *
+from django.contrib.auth.views import LoginView, LogoutView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', include('django.contrib.auth.urls')),
+
+    # Inicio de sesión del administrador
+    path('acceso-admin/', LoginView.as_view(  template_name='registration/login.html', next_page='producto_lista' ), name='acceso_admin'),
+
+    # Cerrar sesión
+    path('cerrar-sesion/', LogoutView.as_view(  next_page='producto_lista' ), name='cerrar_sesion'),
+    
 
     #catalogo de productos
-    path('producto/', producto_lista, name='producto_lista'),
+    path('', producto_lista, name='producto_lista'),
 
     #registrar productos
     path('producto/registrar/', registrar_producto, name='registrar_producto'),
