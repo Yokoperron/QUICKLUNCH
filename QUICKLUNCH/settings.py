@@ -25,16 +25,17 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.getenv('SECRET_KEY', 'clave-local-solo-desarrollo')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
+DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
 
-ALLOWED_HOSTS = [ 'localhost', '127.0.0.1',]
+ALLOWED_HOSTS = [
+    'localhost',
+    '127.0.0.1',
+    'quicklunch.onrender.com',
+]
 
-RENDER_HOST = os.getenv('RENDER_EXTERNAL_HOSTNAME')
-
-if RENDER_HOST:
-    ALLOWED_HOSTS.append(RENDER_HOST)
-
-CSRF_TRUSTED_ORIGINS = [f'https://{RENDER_HOST}'] if RENDER_HOST else []
+CSRF_TRUSTED_ORIGINS = [
+    'https://quicklunch.onrender.com',
+]
 
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
