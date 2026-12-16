@@ -1,168 +1,119 @@
-
+{% extends 'base.html' %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QuickLunch | Agregar producto</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/estilos.css' %}?v=20261203">
-</head>
+{% block main %}
+<main class="contenedor">
 
-<body>
+    <div class="formulario">
 
-    <!-- BARRA DE NAVEGACIÓN -->
-    <nav class="navbar">
-        <div class="container">
-            <a class="navbar-brand" href="/">
-                QuickLunch
-            </a>
-
-            <ul class="navbar-nav ms-auto">
-                <li class="nav-item d-flex align-items-center">
-                    <a class="nav-link" href="{% url 'admin:index' %}">
-                        Administrador
-                    </a>
-                    <a class="nav-link" href="{% url 'producto_lista' %}">
-                        Productos
-                    </a>
-                    <a class="nav-link" href="{% url 'lista_menus' %}">
-                        Menú
-                    </a>
-                    <form method="post" action="{% url 'cerrar_sesion' %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-danger ms-2">
-                            Salir
-                        </button>
-                    </form>
-                </li>
-            </ul>
+        <div class="mb-4">
+            {% if producto %}
+            <h2>Editar producto</h2>
+            <p>Modifica los datos del producto seleccionado.</p>
+            {% else %}
+            <h2>Agregar producto</h2>
+            <p>Completa los datos para registrar un producto.</p>
+            {% endif %}
         </div>
-    </nav>
 
-    <!-- FORMULARIO -->
-    <main class="contenedor">
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
 
-        <div class="formulario">
+            {% if formulario.errors %}
+            <div class="alert alert-danger">
+                Revisa los campos. Hay información incorrecta.
+            </div>
+            {% endif %}
 
+            <!-- IMAGEN -->
             <div class="mb-4">
-                {% if producto %}
-                    <h2>Editar producto</h2>
-                    <p>Modifica los datos del producto seleccionado.</p>
-                {% else %}
-                    <h2>Agregar producto</h2>
-                    <p>Completa los datos para registrar un producto.</p>
-                {% endif %}
+                <label class="form-label fw-bold">
+                    Imagen del producto
+                </label>
+
+                {{ formulario.imagen }}
+                {{ formulario.imagen.errors }}
+
+                <div class="mt-3">
+                    <p class="fw-bold">Vista previa:</p>
+
+                    <img id="vista-previa" src="#" alt="Vista previa de la imagen" class="vista-previa-imagen">
+                </div>
             </div>
 
-            <form method="POST" enctype="multipart/form-data">
-                {% csrf_token %}
+            <!-- NOMBRE -->
+            <div class="mb-3">
+                <label class="form-label fw-bold">
+                    Nombre del producto
+                </label>
+                {{ formulario.nombre }}
+                {{ formulario.nombre.errors }}
+            </div>
 
-                {% if formulario.errors %}
-                    <div class="alert alert-danger">
-                        Revisa los campos. Hay información incorrecta.
-                    </div>
+            <!-- DESCRIPCIÓN -->
+            <div class="mb-3">
+                <label class="form-label fw-bold">
+                    Descripción
+                </label>
+                {{ formulario.descripcion }}
+                {{ formulario.descripcion.errors }}
+            </div>
+
+            <!-- PRECIO -->
+            <div class="mb-4">
+                <label class="form-label fw-bold">
+                    Precio
+                </label>
+                {{ formulario.precio }}
+                {{ formulario.precio.errors }}
+            </div>
+
+            <!-- BOTÓN -->
+            <button type="submit" class="btn btn-guardar w-100">
+                {% if producto %}
+                Guardar cambios
+                {% else %}
+                Registrar producto
                 {% endif %}
+            </button>
 
-                <!-- IMAGEN -->
-                <div class="mb-4">
-                    <label class="form-label fw-bold">
-                        Imagen del producto
-                    </label>
+            <div class="text-center mt-4">
+                <a href="{% url 'producto_lista' %}" class="btn-volver">
+                    ← Volver al catálogo
+                </a>
+            </div>
 
-                    {{ formulario.imagen }}
-                    {{ formulario.imagen.errors }}
+        </form>
 
-                    <div class="mt-3">
-                        <p class="fw-bold">Vista previa:</p>
+    </div>
 
-                        <img id="vista-previa"
-                            src="#"
-                            alt="Vista previa de la imagen"
-                            class="vista-previa-imagen">
-                    </div>
-                </div>
+</main>
+{% endblock %}
 
-                <!-- NOMBRE -->
-                <div class="mb-3">
-                    <label class="form-label fw-bold">
-                        Nombre del producto
-                    </label>
-                    {{ formulario.nombre }}
-                    {{ formulario.nombre.errors }}
-                </div>
+{% block js %}
+<!-- JAVASCRIPT: VISTA PREVIA -->
+<script>
+    const campoImagen = document.getElementById('id_imagen');
+    const vistaPrevia = document.getElementById('vista-previa');
 
-                <!-- DESCRIPCIÓN -->
-                <div class="mb-3">
-                    <label class="form-label fw-bold">
-                        Descripción
-                    </label>
-                    {{ formulario.descripcion }}
-                    {{ formulario.descripcion.errors }}
-                </div>
+    if (campoImagen && vistaPrevia) {
+        campoImagen.addEventListener('change', function (event) {
+            const archivo = event.target.files[0];
 
-                <!-- PRECIO -->
-                <div class="mb-4">
-                    <label class="form-label fw-bold">
-                        Precio
-                    </label>
-                    {{ formulario.precio }}
-                    {{ formulario.precio.errors }}
-                </div>
+            if (archivo) {
+                const lector = new FileReader();
 
-                <!-- BOTÓN -->
-                <button type="submit" class="btn btn-guardar w-100">
-                    {% if producto %}
-                        Guardar cambios
-                    {% else %}
-                        Registrar producto
-                    {% endif %}
-                </button>
+                lector.onload = function (e) {
+                    vistaPrevia.src = e.target.result;
+                    vistaPrevia.style.display = 'block';
+                };
 
-                <div class="text-center mt-4">
-                    <a href="{% url 'producto_lista' %}" class="btn-volver">
-                        ← Volver al catálogo
-                    </a>
-                </div>
-
-            </form>
-
-        </div>
-
-    </main>
-
-    <!-- JAVASCRIPT: VISTA PREVIA -->
-    <script>
-        const campoImagen = document.getElementById('id_imagen');
-        const vistaPrevia = document.getElementById('vista-previa');
-
-        if (campoImagen && vistaPrevia) {
-            campoImagen.addEventListener('change', function(event) {
-                const archivo = event.target.files[0];
-
-                if (archivo) {
-                    const lector = new FileReader();
-
-                    lector.onload = function(e) {
-                        vistaPrevia.src = e.target.result;
-                        vistaPrevia.style.display = 'block';
-                    };
-
-                    lector.readAsDataURL(archivo);
-                } else {
-                    vistaPrevia.src = '#';
-                    vistaPrevia.style.display = 'none';
-                }
-            });
-        }
-    </script>
-
-    <!-- PIE DE PÁGINA -->
-    <footer>
-        <p class="mb-0">QUICKLUNCH</p>
-    </footer>
-
-</body>
-</html>
+                lector.readAsDataURL(archivo);
+            } else {
+                vistaPrevia.src = '#';
+                vistaPrevia.style.display = 'none';
+            }
+        });
+    }
+</script>
+{% endblock %}

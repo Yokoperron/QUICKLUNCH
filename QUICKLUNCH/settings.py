@@ -23,8 +23,7 @@ AUTH_USER_MODEL = 'catalogo.Usuario'
 
 LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/'
-LOGOUT_REDIRECT_URL = '/login/'
-
+LOGOUT_REDIRECT_URL = LOGIN_URL
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
@@ -45,9 +44,6 @@ CSRF_TRUSTED_ORIGINS = [
     'https://quicklunch.onrender.com',
 ]
 
-LOGIN_REDIRECT_URL = '/'
-LOGOUT_REDIRECT_URL = '/'
-LOGIN_URL = '/acceso-admin/'
 
 # Application definition
 
@@ -87,7 +83,7 @@ ROOT_URLCONF = 'QUICKLUNCH.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [

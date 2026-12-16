@@ -5,8 +5,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.views.decorators.http import require_POST
 from django.db import transaction
-from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponseForbidden
+from django.contrib.auth.views import LoginView, LogoutView
 
 from .forms import ProductoForm, MenuForm
 from .models import *
@@ -20,6 +20,14 @@ def registrar_historial(request, accion, descripcion):
     )
 
 ###### CONTROL DE ACCESO ######
+
+class Logout(LogoutView):
+    http_method_names = ['post', 'options']
+
+class Login(LoginView):
+    http_method_names = ['get', 'post', 'options']
+    template_name = 'registration/login.html'
+
 
 def rol_requerido(*roles_permitidos):
     """Decorador para implementar control de acceso por rol.
@@ -51,7 +59,7 @@ def rol_requerido(*roles_permitidos):
         @wraps(vista)
         def vista_decorada(request: HttpRequest, *args, **kwargs):
             if not request.user.is_authenticated:
-                return redirect('acceso_admin')
+                return redirect('login')
             if request.user.rol in roles_permitidos:
                 return vista(request, *args, **kwargs)
 
