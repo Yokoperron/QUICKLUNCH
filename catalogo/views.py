@@ -50,7 +50,7 @@ def rol_requerido(*roles_permitidos):
     def decorador(vista):
         @wraps(vista)
         def vista_decorada(request: HttpRequest, *args, **kwargs):
-            if request.user is None:
+            if not request.user.is_authenticated:
                 return redirect('acceso_admin')
             if request.user.rol in roles_permitidos:
                 return vista(request, *args, **kwargs)
