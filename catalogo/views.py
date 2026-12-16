@@ -132,7 +132,7 @@ def producto_lista(request):
         ).filter(producto__activo=True)
 
     # LISTAR PRODUCTOS DEL CATALOGO
-    if request.user.is_staff:
+    if request.user.rol == ROLES.ADMINISTRACION:
         productos = Producto.objects.all()
     else:
         productos = Producto.objects.filter(activo=True)
@@ -157,7 +157,6 @@ def producto_lista(request):
             'productos_menu': productos_menu
         }
     )
-
 
 ######  EDITAR PRODUCTO ######
 
