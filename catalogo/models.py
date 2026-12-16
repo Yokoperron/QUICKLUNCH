@@ -13,7 +13,7 @@ class Usuario(AbstractUser):
         ADMINISTRACION = 'Administración', 'Administración'
         SISTEMA = 'Sistema', 'Sistema'
 
-    rol = models.CharField(choices=Roles.choices)
+    rol = models.CharField(max_length=30, choices=Roles.choices)
 
 
 class Producto(models.Model):
