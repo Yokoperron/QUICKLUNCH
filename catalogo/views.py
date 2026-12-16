@@ -1,8 +1,8 @@
 from datetime import date
+from functools import wraps
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from django.contrib.admin.views.decorators import staff_member_required
 from django.views.decorators.http import require_POST
 from django.db import transaction
 from django.contrib.auth.decorators import login_required
@@ -22,20 +22,49 @@ def registrar_historial(request, accion, descripcion):
 ###### CONTROL DE ACCESO ######
 
 def rol_requerido(*roles_permitidos):
-    def decorador(vista):
-        def vista_decorada(request: HttpRequest, *args, **kwargs):
-            if request.user.rol not in roles_permitidos:
-                return HttpResponseForbidden()
+    """Decorador para implementar control de acceso por rol.
 
-            return vista(request, *args, **kwargs)
+    Sesiones no autenticadas son redirigidas a la pantalla de login.
+
+    Usuarios con roles no permitidos reciben HTTP Forbidden como respuesta.
+
+    Esta función usa el patron estándar para implementar
+    decoradores que aceptan argumentos.
+
+    Cuando se crea el siguiente código:
+
+    ```
+    @rol_requerido('Trabajador')
+    def vista(request):
+        ...
+    ```
+
+    Python internamente hace esto:
+
+    `vista = rol_requerido('Trabajador')(vista)`
+
+    Args:
+        roles_permitidos:
+            Roles que tienen acceso a la vista.
+    """
+    def decorador(vista):
+        @wraps(vista)
+        def vista_decorada(request: HttpRequest, *args, **kwargs):
+            if request.user is None:
+                return redirect('acceso_admin')
+            if request.user.rol in roles_permitidos:
+                return vista(request, *args, **kwargs)
+
+            return HttpResponseForbidden()
 
         return vista_decorada
     return decorador
 
+ROLES = Usuario.Roles
 
 ###### REGISTRAR PRODUCTOS ######
 
-@staff_member_required
+@rol_requerido(ROLES.ADMINISTRACION)
 def registrar_producto(request):
     if request.method == 'POST':
         formulario = ProductoForm(request.POST, request.FILES)
@@ -68,7 +97,7 @@ def registrar_producto(request):
 
 ######  LISTA DE PRODUCTOS ######
 
-
+@rol_requerido(ROLES.ADMINISTRACION, ROLES.TRABAJADOR)
 def producto_lista(request):
 
     busqueda = request.GET.get('buscar', '')
@@ -124,7 +153,7 @@ def producto_lista(request):
 
 ######  EDITAR PRODUCTO ######
 
-@staff_member_required
+@rol_requerido(ROLES.ADMINISTRACION)
 def editar_producto(request, id):
 
     producto = get_object_or_404(Producto, id=id)
@@ -158,7 +187,7 @@ def editar_producto(request, id):
     )
 
 ######  DESHABILITAR PRODUCTO ######
-@staff_member_required
+@rol_requerido(ROLES.ADMINISTRACION)
 @require_POST
 def deshabilitar_producto(request, id):
     producto = get_object_or_404(Producto, id=id)
@@ -181,7 +210,7 @@ def deshabilitar_producto(request, id):
 
 ######  HABILITAR PRODUCTO ######
 
-@staff_member_required
+@rol_requerido(ROLES.ADMINISTRACION)
 @require_POST
 def habilitar_producto(request, id):
     producto = get_object_or_404(Producto, id=id)
@@ -203,7 +232,7 @@ def habilitar_producto(request, id):
 
 ####CREAR MENU######
 
-@staff_member_required
+@rol_requerido(ROLES.ADMINISTRACION)
 def crear_menu(request):
 
     if request.method == 'POST':
@@ -247,7 +276,7 @@ def crear_menu(request):
 
 ######  LISTAR MENUS ######
 
-@login_required
+@rol_requerido(ROLES.ADMINISTRACION, ROLES.TRABAJADOR)
 def lista_menus(request):
 
     menus = Menu.objects.all().order_by('fecha')
@@ -262,7 +291,7 @@ def lista_menus(request):
 
 ######  ELIMINAR MENU ######
 
-@staff_member_required
+@rol_requerido(ROLES.ADMINISTRACION)
 @require_POST
 def eliminar_menu(request, id):
 
@@ -285,7 +314,7 @@ def eliminar_menu(request, id):
 
 ######  VER HISTORIAL ######
 
-@staff_member_required
+@rol_requerido(ROLES.ADMINISTRACION)
 def ver_historial(request):
 
     historial = Historial.objects.all().order_by('-fecha')
