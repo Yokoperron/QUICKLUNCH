@@ -25,11 +25,11 @@ urlpatterns = [
     path('admin/', admin.site.urls),
 
     # Inicio de sesión del administrador
-    path('acceso-admin/', LoginView.as_view(  template_name='registration/login.html', next_page='producto_lista' ), name='acceso_admin'),
+    path('acceso-admin/', LoginView.as_view(template_name='registration/login.html'), name='acceso_admin'),
 
     # Cerrar sesión
-    path('cerrar-sesion/', LogoutView.as_view(  next_page='producto_lista' ), name='cerrar_sesion'),
-    
+    path('logout/', LogoutView.as_view(), name='cerrar_sesion'),
+
 
     #catalogo de productos
     path('', producto_lista, name='producto_lista'),

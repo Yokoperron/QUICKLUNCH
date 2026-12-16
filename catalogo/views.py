@@ -18,7 +18,7 @@ def registrar_historial(request, accion, descripcion):
         descripcion=descripcion
     )
 
-#REGISTRAR PRODUCTOS
+###### REGISTRAR PRODUCTOS ######
 
 @staff_member_required(login_url='/acceso-admin/')
 def registrar_producto(request):
@@ -51,7 +51,7 @@ def registrar_producto(request):
     )
 
 
-# LISTA DE PRODUCTOS
+######  LISTA DE PRODUCTOS ######
 
 
 def producto_lista(request):
@@ -107,7 +107,7 @@ def producto_lista(request):
     )
 
 
-# EDITAR PRODUCTO
+######  EDITAR PRODUCTO ######
 
 @staff_member_required(login_url='/acceso-admin/')
 def editar_producto(request, id):
@@ -142,7 +142,7 @@ def editar_producto(request, id):
         {'formulario': formulario, 'producto': producto}
     )
 
-# DESHABILITAR PRODUCTO
+######  DESHABILITAR PRODUCTO ######
 @staff_member_required(login_url='/acceso-admin/')
 @require_POST
 def deshabilitar_producto(request, id):
@@ -164,7 +164,8 @@ def deshabilitar_producto(request, id):
     return redirect('producto_lista')
 
 
-# HABILITAR PRODUCTO
+######  HABILITAR PRODUCTO ######
+
 @staff_member_required(login_url='/acceso-admin/')
 @require_POST
 def habilitar_producto(request, id):
@@ -229,8 +230,9 @@ def crear_menu(request):
         {'formulario': formulario}
     )
 
-# LISTAR MENUS
+######  LISTAR MENUS ######
 
+@login_required
 def lista_menus(request):
 
     menus = Menu.objects.all().order_by('fecha')
@@ -243,7 +245,7 @@ def lista_menus(request):
 
 
 
-# ELIMINAR MENU
+######  ELIMINAR MENU ######
 
 @staff_member_required(login_url='/acceso-admin/')
 @require_POST
@@ -266,7 +268,7 @@ def eliminar_menu(request, id):
 
     return redirect('lista_menus')
 
-# VER HISTORIAL
+######  VER HISTORIAL ######
 
 @staff_member_required(login_url='/acceso-admin/')
 def ver_historial(request):
