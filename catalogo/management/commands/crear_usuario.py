@@ -3,7 +3,7 @@ from catalogo.models import Usuario
 
 
 class Command(BaseCommand):
-    help = "Closes the specified poll for voting"
+    help = "Registra un usuario en la aplicación."
 
     def add_arguments(self, parser):
         parser.add_argument("nombre", type=str)
