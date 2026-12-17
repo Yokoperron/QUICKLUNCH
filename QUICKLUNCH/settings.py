@@ -124,26 +124,25 @@ TIME_ZONE = 'America/Santiago'
 USE_I18N = True
 USE_TZ = True
 
+
 # Archivos estáticos
 STATIC_URL = '/static/'
 
-# Carpeta donde están tus CSS, JS e imágenes estáticas
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
 STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
 
-# Carpeta donde collectstatic recopilará los archivos
-STATIC_ROOT = BASE_DIR / 'staticfiles'
-
-# Almacenamiento de archivos
 STORAGES = {
     "default": {
         "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
     },
     "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
     },
 }
+
 
 # Archivos multimedia
 MEDIA_URL = '/media/'
