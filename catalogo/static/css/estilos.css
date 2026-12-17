@@ -6,9 +6,6 @@ body {
     font-family: 'Segoe UI', Arial, sans-serif;
     color: #26352d;
     margin: 0;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
 }
 
 /* ===== NAVEGACIÓN ===== */
@@ -179,8 +176,10 @@ footer {
    LOGIN - QUICKLUNCH
 ========================================== */
 
-/* El fondo amarillo se aplica únicamente a la pantalla de inicio de sesión. */
-.login-page {
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
     background: #fffbea;
 }
 
@@ -397,7 +396,500 @@ footer {
     display: none;
 }
 
-/* Mantiene el pie de página al final de la pantalla */
-main {
-    flex: 1;
+
+
+/* ==========================================
+   PRODUCTO LISTA  INICIO - QUICKLUNCH
+========================================== */
+
+
+:root {
+    --verde: #198754;
+    --verde-oscuro: #145c3d;
+    --verde-claro: #e9f6ee;
+    --texto: #26332c;
+    --gris: #77817b;
+    --fondo: #f5f7f6;
+    --borde: #e6ece8;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+
+/* NAVBAR */
+
+.ql-navbar {
+    background: #174c36;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--borde);
+}
+
+.ql-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--texto);
+    font-size: 1.5rem;
+    font-weight: 850;
+    text-decoration: none;
+}
+
+.ql-brand:hover {
+    color: var(--verde);
+}
+
+
+.ql-navbar .nav-link {
+    color: #56635b;
+    font-weight: 600;
+    padding: 10px 15px;
+}
+
+.ql-navbar .nav-link:hover,
+.ql-navbar .nav-link.active {
+    color: var(--verde);
+}
+
+/* HERO */
+
+.ql-hero {
+    min-height: 330px;
+    display: flex;
+    align-items: center;
+    color: white;
+    background:
+        linear-gradient(90deg, rgba(10,55,35,.94), rgba(18,115,68,.70)),
+        url("https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1800&q=85");
+    background-size: cover;
+    background-position: center;
+}
+
+.hero-content {
+    padding: 55px 0;
+}
+
+.hero-tag {
+    color: #b4e9c7;
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.hero-content h1 {
+    margin: 15px 0;
+    font-size: clamp(2.3rem, 5vw, 3.8rem);
+    line-height: 1.1;
+    font-weight: 850;
+}
+
+.hero-content p {
+    color: #e1eee5;
+    font-size: 1.05rem;
+}
+
+.btn-hero {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 12px 22px;
+    background: white;
+    color: var(--verde-oscuro);
+    font-weight: 750;
+    border-radius: 9px;
+    text-decoration: none;
+}
+
+.btn-hero:hover {
+    background: var(--verde-claro);
+    color: var(--verde-oscuro);
+}
+
+/* CONTENIDO */
+
+.ql-main {
+    padding-top: 45px;
+    padding-bottom: 60px;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.section-tag {
+    color: var(--verde);
+    font-size: .72rem;
+    font-weight: 850;
+    letter-spacing: 2px;
+}
+
+.section-heading h2,
+.menu-header h2 {
+    margin: 6px 0;
+    font-size: 1.8rem;
+    font-weight: 850;
+}
+
+.section-heading p {
+    color: var(--gris);
+    margin: 0;
+}
+
+.btn-ql {
+    background: var(--verde);
+    color: white;
+    border: 1px solid var(--verde);
+    border-radius: 9px;
+    padding: 10px 17px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.btn-ql:hover {
+    background: var(--verde-oscuro);
+    color: white;
+}
+
+/* BUSCADOR */
+
+.catalog-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.catalog-toolbar h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+}
+
+.ql-search {
+    max-width: 260px;
+    padding: 11px 14px;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+}
+
+.ql-search:focus {
+    border-color: var(--verde);
+    box-shadow: 0 0 0 3px rgba(25,135,84,.12);
+}
+
+/* PRODUCTOS */
+
+.food-card {
+    height: 100%;
+    overflow: hidden;
+    background: white;
+    border: 1px solid var(--borde);
+    border-radius: 16px;
+    transition: .2s ease;
+}
+
+.food-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 28px rgba(30,60,45,.09);
+}
+
+.food-image-container {
+    position: relative;
+    width: 100%;
+    height: 190px;
+    overflow: hidden;
+    background: #edf2ee;
+}
+
+.food-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.food-image-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gris);
+    background: #edf2ee;
+}
+
+.food-status,
+.disabled-status {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: .72rem;
+    font-weight: 800;
+}
+
+.food-status {
+    background: #e0f4e8;
+    color: #167344;
+}
+
+.disabled-status {
+    background: #fee2e2;
+    color: #b42318;
+}
+
+.food-content {
+    padding: 17px;
+}
+
+.food-content h4 {
+    font-size: 1.08rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
+}
+
+.food-description {
+    color: var(--gris);
+    font-size: .9rem;
+    min-height: 42px;
+    margin-bottom: 15px;
+}
+
+.food-price {
+    color: var(--verde-oscuro);
+    font-size: 1.35rem;
+    font-weight: 850;
+}
+
+.admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+.admin-actions form {
+    margin: 0;
+}
+
+/* DESHABILITADOS */
+
+.disabled-section {
+    border-top: 1px solid var(--borde);
+    margin-top: 45px;
+    padding-top: 35px;
+}
+
+.disabled-card {
+    opacity: .68;
+    filter: saturate(.55);
+}
+
+.disabled-card:hover {
+    opacity: .9;
+}
+
+.admin-label {
+    color: #b42318;
+    background: #fee2e2;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: .75rem;
+    font-weight: 800;
+}
+
+/* MENU */
+
+.menu-panel {
+    position: sticky;
+    top: 20px;
+    background: white;
+    border: 1px solid var(--borde);
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 8px 25px rgba(30,60,45,.045);
+}
+
+.menu-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.today-button {
+    padding: 9px 16px;
+    border-radius: 9px;
+    background: var(--verde);
+    color: white;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.today-button:hover {
+    background: var(--verde-oscuro);
+    color: white;
+}
+
+.date-form {
+    margin-top: 25px;
+}
+
+.date-form label {
+    display: block;
+    font-size: .9rem;
+    font-weight: 700;
+    margin-bottom: 9px;
+}
+
+.date-form .form-control {
+    min-width: 0;
+    padding: 11px;
+    border-color: var(--borde);
+}
+
+.menu-date {
+    margin: 25px 0 15px;
+    color: var(--verde-oscuro);
+    font-weight: 800;
+}
+
+.menu-food-card {
+    padding: 16px;
+    margin-bottom: 13px;
+    border: 1px solid var(--borde);
+    border-radius: 13px;
+    background: white;
+    transition: .2s;
+}
+
+.menu-food-card:hover {
+    border-color: #a8d9ba;
+    background: #fbfefc;
+}
+
+.menu-food-info h4 {
+    font-size: 1rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+}
+
+.menu-food-info p {
+    color: var(--gris);
+    font-size: .88rem;
+    margin-bottom: 12px;
+}
+
+.menu-food-info strong {
+    color: var(--verde-oscuro);
+    font-size: 1.1rem;
+}
+
+.empty-menu,
+.empty-products {
+    padding: 25px 15px;
+    border: 1px dashed #cddbd1;
+    border-radius: 13px;
+    background: #f8faf8;
+    color: var(--gris);
+    text-align: center;
+}
+
+.empty-menu h4,
+.empty-products h4 {
+    color: var(--texto);
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.empty-menu-icon {
+    font-size: 2rem;
+    margin-bottom: 10px;
+}
+
+.all-menus-button {
+    display: block;
+    margin-top: 20px;
+    padding: 11px;
+    border: 1px solid var(--verde);
+    border-radius: 9px;
+    color: var(--verde);
+    text-align: center;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.all-menus-button:hover {
+    background: var(--verde);
+    color: white;
+}
+
+/* FOOTER */
+
+.ql-footer {
+    background: #173d2c;
+    color: white;
+    padding: 30px 15px;
+    text-align: center;
+}
+
+.ql-footer strong {
+    font-size: 1.2rem;
+    letter-spacing: 2px;
+}
+
+.ql-footer p {
+    margin: 8px 0 0;
+    color: #c5d8cc;
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 991px) {
+    .menu-panel {
+        position: static;
+    }
+}
+
+@media(max-width: 576px) {
+    .ql-hero {
+        min-height: 260px;
+    }
+
+    .hero-content {
+        padding: 40px 10px;
+    }
+
+    .ql-main {
+        padding-top: 25px;
+    }
+
+    .section-heading h2,
+    .menu-header h2 {
+        font-size: 1.5rem;
+    }
+
+    .food-image-container {
+        height: 210px;
+    }
+
+    .ql-search {
+        max-width: 100%;
+        width: 100%;
+    }
 }

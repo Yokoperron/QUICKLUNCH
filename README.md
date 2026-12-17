@@ -1,62 +1,46 @@
-# QuickLunch: Módulo de Menú
+# QuickLunch — Módulo A: Menús y Productos
 
-QuickLunch es un sistema web desarrollado con Django y Python para la gestión de productos y menús de un servicio de alimentación. Permite registrar, consultar y administrar productos, utilizando una base de datos relacional (MySQL) y una interfaz sencilla e intuitiva.
+Aplicación web Django para administrar productos, menús por fecha e historial.
 
-## Instalación del entorno Python
+## Requisitos
+- Python 3.12 o compatible con las dependencias.
+- MySQL/MariaDB local (XAMPP) o PostgreSQL mediante `DATABASE_URL`.
+- Git.
 
-1. Clona el repositorio con Git:
-
-```
-git clone https://github.com/Yokoperron/QUICKLUNCH/tree/main
-```
-
-2. Crea un ambiente virtual de Python en el directorio creado por el comando anterior:
-
-```
-python -m venv .venv
-```
-
-O si usas Windows:
-
-```
+## Instalación en Windows
+```powershell
+git clone https://github.com/Yokoperron/QUICKLUNCH.git
+cd QUICKLUNCH
 py -m venv .venv
-```
-
-3. Activa el entorno virtual:
-
-```
 .venv\Scripts\activate
-```
-
-4. Instala los módulos requeridos:
-
-```
+py -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
+## Configuración
+Copia `.env.example` como `.env` y completa las variables. Nunca publiques `.env` ni credenciales.
 
-5. Ejecuta las migraciones.
+Para MySQL local, crea `QUICKLUNCHBD` y configura los datos de conexión en `QUICKLUNCH/settings.py`.
 
+## Migraciones y datos iniciales
+```powershell
+py manage.py migrate
+py manage.py loaddata datos_iniciales.json
 ```
-python manage.py migrate
+No cargues repetidamente los datos iniciales sin comprobar si ya existen.
+
+## Usuarios y roles
+Se utiliza el usuario estándar de Django: `is_staff=True` representa al administrador; un usuario autenticado sin ese atributo representa al trabajador. Para crear un administrador:
+```powershell
+py manage.py createsuperuser
+```
+Usa cuentas y contraseñas ficticias en pruebas.
+
+## Ejecución y pruebas
+```powershell
+py manage.py runserver
+py manage.py test catalogo
 ```
 
-## Importación de datos iniciales
-
-Este comando importará los datos iniciales y usuarios de ejemplo:
-
-```
-python manage.py loaddata datos_iniciales.json
-```
-
-O alternativamente puedes ejecutar `poblar.sql` en la base de datos después de hacer las migraciones para poblar solo los datos.
-
-## Credenciales de ejemplo
-
-| Usuario | Contraseña |
-| --- | --- |
-| Juan | `Choripan` |
-| Maria | `Choripan` |
-| admin | `admin`|
-
-Solo admin puede ingresar al sitio admin de Django en `/admin`.
+Accesos: `/`, `/acceso-admin/` y `/admin/`.
+Las dependencias están declaradas en `requirements.txt`.

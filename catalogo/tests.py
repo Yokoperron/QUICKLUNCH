@@ -9,7 +9,7 @@ from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.exceptions import ValidationError
 
-from .models import Producto
+from .models import Historial, Producto
 
 MIME_JPG = 'image/jpeg'
 MIME_PNG = 'image/png'
@@ -35,7 +35,7 @@ class MenuTests(TestCase):
     # Crear usuario e iniciar sesion después de cada prueba
     def setUp(self):
         self.imagenes_dir = settings.BASE_DIR / 'imagenes_prueba'
-        self.user = User.objects.create_user(username='tester', password='123')
+        self.user = User.objects.create_user(username='tester', password='123', is_staff=True)
         self.client.force_login(self.user)
 
     # Cerrar sesion y elininar usuario después de cada prueba

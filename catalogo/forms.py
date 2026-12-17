@@ -1,9 +1,22 @@
 
 from django import forms
-from .models import *
+from .models import Menu, Producto
 
 
 class ProductoForm(forms.ModelForm):
+    """Formulario para registrar y editar productos del catálogo."""
+
+    def clean_nombre(self):
+        nombre = self.cleaned_data["nombre"].strip()
+        if not nombre:
+            raise forms.ValidationError("El nombre del producto es obligatorio.")
+        duplicados = Producto.objects.filter(nombre__iexact=nombre)
+        if self.instance.pk:
+            duplicados = duplicados.exclude(pk=self.instance.pk)
+        if duplicados.exists():
+            raise forms.ValidationError("Ya existe un producto con ese nombre.")
+        return nombre
+
 
     class Meta:
         model = Producto
@@ -40,7 +53,7 @@ class ProductoForm(forms.ModelForm):
 
         if precio < 0:
             raise forms.ValidationError(
-                'El precio no puede ser negativo.'
+                'El precio debe ser mayor o igual a 0.'
             )
 
         return precio

@@ -1,280 +1,292 @@
+import logging
 from datetime import date
 
-from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from django.contrib.admin.views.decorators import staff_member_required
+from functools import wraps
+from django.contrib.auth.views import redirect_to_login
+from django.db import DatabaseError, transaction
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
-from django.db import transaction
-from django.contrib.auth.decorators import login_required
 
-from .forms import ProductoForm, MenuForm
-from .models import *
+from .forms import MenuForm, ProductoForm
+from .models import Historial, Menu, MenuProducto, Producto
+
+logger = logging.getLogger(__name__)
+
+
+def rol_requerido(*roles):
+    """Restringe vistas a usuarios autenticados con roles autorizados.
+
+    Administrador se representa con User.is_staff; un usuario autenticado
+    sin is_staff corresponde al rol trabajador.
+    """
+    def decorador(vista):
+        @wraps(vista)
+        def envoltura(request, *args, **kwargs):
+            if not request.user.is_authenticated:
+                return redirect_to_login(request.get_full_path(), "/acceso-admin/")
+            rol_usuario = "administrador" if request.user.is_staff else "trabajador"
+            if rol_usuario not in roles:
+                messages.error(request, "No tienes permisos para realizar esta operación.")
+                return redirect("producto_lista")
+            return vista(request, *args, **kwargs)
+        return envoltura
+    return decorador
 
 
 def registrar_historial(request, accion, descripcion):
+    """Registra quién realizó una operación y qué cambio efectuó."""
     Historial.objects.create(
         usuario=request.user.username,
         accion=accion,
-        descripcion=descripcion
+        descripcion=descripcion,
     )
 
-#REGISTRAR PRODUCTOS
 
-@staff_member_required(login_url='/acceso-admin/')
+def _error_guardado(request):
+    """Muestra un mensaje controlado cuando falla una operación de base de datos."""
+    messages.error(
+        request,
+        "No se pudo completar la operación. No se guardaron cambios. Inténtalo nuevamente.",
+    )
+
+
+# REGISTRAR PRODUCTOS
+@rol_requerido("administrador")
 def registrar_producto(request):
-    if request.method == 'POST':
+    if request.method == "POST":
         formulario = ProductoForm(request.POST, request.FILES)
 
         if formulario.is_valid():
-            producto = formulario.save()
-
-            registrar_historial(
-                request,
-                'Crear',
-                f'Producto registrado: {producto.nombre}'
-            )
-
-            messages.success(
-                request,
-                'Producto registrado correctamente.'
-            )
-
-            return redirect('producto_lista')
-
+            try:
+                # El producto y su historial se guardan como una sola operación.
+                with transaction.atomic():
+                    producto = formulario.save()
+                    registrar_historial(
+                        request,
+                        "Crear",
+                        f"Producto registrado: {producto.nombre}",
+                    )
+            except DatabaseError:
+                logger.exception("Error de base de datos al registrar un producto.")
+                _error_guardado(request)
+            else:
+                messages.success(request, "Producto registrado correctamente.")
+                return redirect("producto_lista")
     else:
         formulario = ProductoForm()
 
-    return render(
-        request,
-        'producto_form.html',
-        {'formulario': formulario}
-    )
+    return render(request, "producto_form.html", {"formulario": formulario})
 
 
 # LISTA DE PRODUCTOS
-
-
 def producto_lista(request):
+    busqueda = request.GET.get("buscar", "")
+    fecha = request.GET.get("fecha")
 
-    busqueda = request.GET.get('buscar', '')
-    fecha = request.GET.get('fecha')
-
-    # CONSULTAR MENU POR FECHA
-    if fecha:
-        try:
-            fecha_seleccionada = date.fromisoformat(fecha)
-        except ValueError:
-            fecha_seleccionada = date.today()
-    else:
+    try:
+        fecha_seleccionada = date.fromisoformat(fecha) if fecha else date.today()
+    except ValueError:
         fecha_seleccionada = date.today()
 
-    menu = Menu.objects.filter(
-        fecha=fecha_seleccionada
-    ).first()
-
+    menu = Menu.objects.filter(fecha=fecha_seleccionada).first()
     productos_menu = []
 
     if menu:
-        productos_menu = menu.productos.select_related(
-            'producto'
-        ).filter(producto__activo=True)
+        productos_menu = menu.productos.select_related("producto").filter(
+            producto__activo=True
+        )
 
-    # LISTAR PRODUCTOS DEL CATALOGO
-    if request.user.is_staff:
-        productos = Producto.objects.all()
-    else:
-        productos = Producto.objects.filter(activo=True)
+    # Los usuarios normales solo ven productos activos.
+    productos = (
+        Producto.objects.all()
+        if request.user.is_staff
+        else Producto.objects.filter(activo=True)
+    )
 
-    # FILTRO DE BUSQUEDA
     if busqueda:
         productos = productos.filter(nombre__icontains=busqueda)
 
-    # SEPARAR PRODUCTOS ACTIVOS E INACTIVOS
     productos_activos = productos.filter(activo=True)
     productos_inactivos = productos.filter(activo=False)
 
     return render(
         request,
-        'producto_lista.html',
+        "producto_lista.html",
         {
-            'productos_activos': productos_activos,
-            'productos_inactivos': productos_inactivos,
-            'busqueda': busqueda,
-            'fecha': fecha_seleccionada,
-            'menu': menu,
-            'productos_menu': productos_menu
-        }
+            "productos_activos": productos_activos,
+            "productos_inactivos": productos_inactivos,
+            "busqueda": busqueda,
+            "fecha": fecha_seleccionada,
+            "menu": menu,
+            "productos_menu": productos_menu,
+        },
     )
 
 
 # EDITAR PRODUCTO
-
-@staff_member_required(login_url='/acceso-admin/')
+@rol_requerido("administrador")
 def editar_producto(request, id):
-
     producto = get_object_or_404(Producto, id=id)
 
-    if request.method == 'POST':
+    if request.method == "POST":
         formulario = ProductoForm(request.POST, request.FILES, instance=producto)
 
         if formulario.is_valid():
-            producto = formulario.save()
-
-            registrar_historial(
-                request,
-                'Editar',
-                f'Producto actualizado: {producto.nombre}'
-            )
-
-            messages.success(
-                request,
-                'Producto actualizado correctamente.'
-            )
-
-            return redirect('producto_lista')
-
+            try:
+                with transaction.atomic():
+                    producto = formulario.save()
+                    registrar_historial(
+                        request,
+                        "Editar",
+                        f"Producto actualizado: {producto.nombre}",
+                    )
+            except DatabaseError:
+                logger.exception("Error de base de datos al editar un producto.")
+                _error_guardado(request)
+            else:
+                messages.success(request, "Producto actualizado correctamente.")
+                return redirect("producto_lista")
     else:
         formulario = ProductoForm(instance=producto)
 
     return render(
         request,
-        'producto_form.html',
-        {'formulario': formulario, 'producto': producto}
+        "producto_form.html",
+        {"formulario": formulario, "producto": producto},
     )
 
+
 # DESHABILITAR PRODUCTO
-@staff_member_required(login_url='/acceso-admin/')
+@rol_requerido("administrador")
 @require_POST
 def deshabilitar_producto(request, id):
     producto = get_object_or_404(Producto, id=id)
 
-    producto.activo = False
-    producto.save()
-    registrar_historial(
-        request,
-        'Deshabilitar',
-        f'Producto deshabilitado: {producto.nombre}'
-    )
+    try:
+        with transaction.atomic():
+            producto.activo = False
+            producto.save(update_fields=["activo", "fecha_actualizacion"])
+            registrar_historial(
+                request,
+                "Deshabilitar",
+                f"Producto deshabilitado: {producto.nombre}",
+            )
+    except DatabaseError:
+        logger.exception("Error de base de datos al deshabilitar un producto.")
+        _error_guardado(request)
+    else:
+        messages.success(request, "Producto deshabilitado correctamente.")
 
-    messages.success(
-        request,
-        'Producto deshabilitado correctamente.'
-    )
-
-    return redirect('producto_lista')
+    return redirect("producto_lista")
 
 
 # HABILITAR PRODUCTO
-@staff_member_required(login_url='/acceso-admin/')
+@rol_requerido("administrador")
 @require_POST
 def habilitar_producto(request, id):
     producto = get_object_or_404(Producto, id=id)
 
-    producto.activo = True
-    producto.save()
-    registrar_historial(
-        request,
-        'Habilitar',
-        f'Producto habilitado: {producto.nombre}'
-    )
+    try:
+        with transaction.atomic():
+            producto.activo = True
+            producto.save(update_fields=["activo", "fecha_actualizacion"])
+            registrar_historial(
+                request,
+                "Habilitar",
+                f"Producto habilitado: {producto.nombre}",
+            )
+    except DatabaseError:
+        logger.exception("Error de base de datos al habilitar un producto.")
+        _error_guardado(request)
+    else:
+        messages.success(request, "Producto habilitado correctamente.")
 
-    messages.success(
-        request,
-        'Producto habilitado correctamente.'
-    )
+    return redirect("producto_lista")
 
-    return redirect('producto_lista')
 
-####CREAR MENU######
-
-@staff_member_required(login_url='/acceso-admin/')
+# CREAR MENÚ
+@rol_requerido("administrador")
 def crear_menu(request):
-
-    if request.method == 'POST':
+    if request.method == "POST":
         formulario = MenuForm(request.POST)
 
         if formulario.is_valid():
-
-            with transaction.atomic():
-
-                menu = Menu.objects.create(fecha=formulario.cleaned_data['fecha'])
-
-                productos = formulario.cleaned_data['productos']
-
-                for producto in productos:
-                    MenuProducto.objects.create(
-                        menu=menu,
-                        producto=producto
+            try:
+                # Menú, relaciones e historial deben confirmarse juntos.
+                with transaction.atomic():
+                    menu = Menu.objects.create(
+                        fecha=formulario.cleaned_data["fecha"]
                     )
 
-            registrar_historial(
-                request,
-                'Crear',
-                f'Menú creado para la fecha: {menu.fecha}'
-            )
+                    productos = formulario.cleaned_data["productos"]
+                    for producto in productos:
+                        # Revalidación en servidor por si el producto cambió
+                        # después de que se cargó el formulario.
+                        producto_actual = Producto.objects.select_for_update().get(
+                            pk=producto.pk
+                        )
+                        if not producto_actual.activo:
+                            raise ValueError(
+                                "Uno de los productos seleccionados está deshabilitado."
+                            )
 
-            messages.success(
-                request,
-                'Menú creado correctamente.'
-            )
+                        MenuProducto.objects.create(
+                            menu=menu,
+                            producto=producto_actual,
+                        )
 
-            return redirect('lista_menus')
-
+                    registrar_historial(
+                        request,
+                        "Crear",
+                        f"Menú creado para la fecha: {menu.fecha}",
+                    )
+            except ValueError as error:
+                messages.error(request, str(error))
+            except DatabaseError:
+                logger.exception("Error de base de datos al crear un menú.")
+                _error_guardado(request)
+            else:
+                messages.success(request, "Menú creado correctamente.")
+                return redirect("lista_menus")
     else:
         formulario = MenuForm()
 
-    return render(
-        request,
-        'crear_menu.html',
-        {'formulario': formulario}
-    )
+    return render(request, "crear_menu.html", {"formulario": formulario})
 
-# LISTAR MENUS
 
+# LISTAR MENÚS
 def lista_menus(request):
-
-    menus = Menu.objects.all().order_by('fecha')
-
-    return render(
-        request,
-        'lista_menus.html',
-        {'menus': menus}
-    )
+    menus = Menu.objects.all().order_by("fecha")
+    return render(request, "lista_menus.html", {"menus": menus})
 
 
-
-# ELIMINAR MENU
-
-@staff_member_required(login_url='/acceso-admin/')
+# ELIMINAR MENÚ
+@rol_requerido("administrador")
 @require_POST
 def eliminar_menu(request, id):
-
     menu = get_object_or_404(Menu, id=id)
 
-    registrar_historial(
-        request,
-        'Eliminar',
-        f'Menú eliminado para la fecha: {menu.fecha}'
-    )
+    try:
+        with transaction.atomic():
+            fecha_menu = menu.fecha
+            registrar_historial(
+                request,
+                "Eliminar",
+                f"Menú eliminado para la fecha: {fecha_menu}",
+            )
+            menu.delete()
+    except DatabaseError:
+        logger.exception("Error de base de datos al eliminar un menú.")
+        _error_guardado(request)
+    else:
+        messages.success(request, "Menú eliminado correctamente.")
 
-    menu.delete()
+    return redirect("lista_menus")
 
-    messages.success(
-        request,
-        'Menú eliminado correctamente.'
-    )
-
-    return redirect('lista_menus')
 
 # VER HISTORIAL
-
-@staff_member_required(login_url='/acceso-admin/')
+@rol_requerido("administrador")
 def ver_historial(request):
-
-    historial = Historial.objects.all().order_by('-fecha')
-
-    return render(
-        request,
-        'historial.html',
-        {'historial': historial}
-    )
+    historial = Historial.objects.all().order_by("-fecha")
+    return render(request, "historial.html", {"historial": historial})

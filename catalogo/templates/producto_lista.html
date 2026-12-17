@@ -5,8 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>QuickLunch | Menú</title>
+    <title>QuickLunch | Productos</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
@@ -14,275 +13,568 @@
 
 <body>
 
-    <nav class="navbar">
-        <div class="container">
-            <a class="navbar-brand" href="/">QuickLunch</a>
+<!-- NAVEGACIÓN -->
+<nav class="navbar navbar-expand-lg ql-navbar">
+    <div class="container">
 
-            <ul class="navbar-nav ms-auto">
-                <li class="nav-item d-flex align-items-center">
-                    <a class="nav-link" href="{% url 'acceso_admin' %}">Administrador</a>
-                    <a class="nav-link" href="{% url 'producto_lista' %}">Productos</a>
-                    <a class="nav-link" href="{% url 'lista_menus' %}">Menú</a>
+        <a class="navbar-brand ql-brand" href="/">
+            QuickLunch
+        </a>
 
-                    {% if user.is_authenticated %}
-                        <a class="nav-link" href="{% url 'cerrar_sesion' %}">Cerrar sesión</a>
-                    {% endif %}
-                </li>
-            </ul>
-        </div>
-    </nav>
+        <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#navbarContenido">
+            <span class="navbar-toggler-icon"></span>
+        </button>
 
-    <section class="hero">
-        <h1>¡Bienvenido a QuickLunch!</h1>
-        <p class="mt-3">Descubre nuestro menú y disfruta de una buena comida.</p>
-    </section>
+        <div class="collapse navbar-collapse" id="navbarContenido">
+            <div class="navbar-nav ms-auto align-items-lg-center">
 
-    <main class="container catalogo">
+                <a class="nav-link active" href="{% url 'producto_lista' %}">
+                    Productos
+                </a>
 
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                <a class="nav-link" href="{% url 'lista_menus' %}">
+                    Menús
+                </a>
 
-            <h2 class="fw-bold">Nuestro menú</h2>
-
-            {% if user.is_authenticated %}
-                <div>
-                    <a href="{% url 'registrar_producto' %}" class="btn btn-warning">+ Agregar producto</a>
-                    <a href="{% url 'crear_menu' %}" class="btn btn-warning">+ Crear menú</a>
-                    <a href="{% url 'lista_menus' %}" class="btn btn-success">Ver menús</a>
-                    <a href="{% url 'ver_historial' %}" class="btn btn-success">Historial</a>
-                </div>
-            {% endif %}
-
-        </div>
-
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-success">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        {% endif %}
-
-        <section class="mb-5">
-
-            <form method="GET" action="{% url 'producto_lista' %}" class="mb-4">
-
-                <div class="row g-3 align-items-end">
-
-                    <div class="col-md-4">
-                        <label class="form-label fw-bold">Fecha del menú</label>
-                        <input type="date" name="fecha" class="form-control"
-                               value="{{ fecha|date:'Y-m-d' }}" required>
-                    </div>
-
-                    <div class="col-md-5">
-                        <label class="form-label fw-bold">Buscar producto</label>
-                        <input type="search" id="buscador" name="buscar"
-                               class="form-control" placeholder="Ejemplo: hamburguesa..."
-                               value="{{ busqueda }}">
-                    </div>
-
-                    <div class="col-md-3">
-                        <button type="submit" class="btn btn-success w-100">
-                            Consultar menú
-                        </button>
-                    </div>
-
-                </div>
-
-                <div class="mt-3">
-                    <a href="{% url 'producto_lista' %}" class="btn btn-outline-secondary btn-sm">
-                        Ver menú de hoy
+                {% if user.is_authenticated %}
+                    <a class="nav-link" href="{% url 'cerrar_sesion' %}">
+                        Cerrar sesión
                     </a>
+                {% else %}
+                    <a class="nav-link" href="{% url 'acceso_admin' %}">
+                        Administrador
+                    </a>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- PORTADA -->
+<header class="ql-hero">
+    <div class="container">
+        <div class="hero-content">
+
+            <span class="hero-tag">BIENVENIDO A QUICKLUNCH</span>
+
+            <h1>Tu comida favorita,<br>más cerca de ti.</h1>
+
+            <p>
+                Descubre nuestros productos y disfruta del menú del día.
+            </p>
+
+            <a href="#productos" class="btn-hero">
+                Explorar productos
+            </a>
+
+        </div>
+    </div>
+</header>
+
+<main class="container ql-main">
+
+    <!-- MENSAJES DJANGO -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row g-4">
+
+        <!-- PRODUCTOS -->
+        <section class="col-lg-8" id="productos">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-tag">NUESTRO CATÁLOGO</span>
+                    <h2>Productos</h2>
+                    <p>Encuentra algo delicioso para hoy.</p>
                 </div>
 
-            </form>
+                {% if user.is_authenticated and user.is_staff %}
+                    <a href="{% url 'registrar_producto' %}"
+                       class="btn btn-ql">
+                        + Crear producto
+                    </a>
+                {% endif %}
+            </div>
 
-            <hr>
+            {% if user.is_authenticated and user.is_staff %}
 
-            <h3 class="fw-bold mb-4">
-                Menú del {{ fecha|date:"d/m/Y" }}
-            </h3>
+                <!-- ================================== -->
+                <!-- VISTA ADMINISTRADOR: HABILITADOS -->
+                <!-- ================================== -->
 
-            {% if menu %}
+                <div class="catalog-toolbar">
+                    <h3>Productos habilitados</h3>
+
+                    <input type="search"
+                           id="buscador"
+                           class="form-control ql-search"
+                           placeholder="Buscar producto..."
+                           aria-label="Buscar producto">
+                </div>
 
                 <div class="row g-4" id="lista-productos">
 
-                    {% for asociacion in productos_menu %}
-                        {% with producto=asociacion.producto %}
+                    {% for producto in productos_activos %}
 
-                            <div class="col-md-6 col-lg-4 producto-item"
-                                 data-nombre="{{ producto.nombre }}">
+                        <div class="col-md-6 col-xl-4 producto-item"
+                             data-nombre="{{ producto.nombre|lower }}">
 
-                                <div class="producto">
+                            <article class="food-card">
+
+                                <div class="food-image-container">
 
                                     {% if producto.imagen %}
                                         <img src="{{ producto.imagen.url }}"
+                                             class="food-image"
                                              alt="{{ producto.nombre }}"
-                                             class="img-fluid rounded mb-3 producto-imagen">
+                                             loading="lazy">
                                     {% else %}
-                                        <div class="bg-light rounded mb-3 d-flex align-items-center justify-content-center producto-imagen">
-                                            <span class="text-secondary">Sin imagen disponible</span>
+                                        <div class="food-image-placeholder">
+                                            Sin imagen
                                         </div>
                                     {% endif %}
 
-                                    <span class="badge bg-success mb-3">Disponible</span>
+                                    <span class="food-status">
+                                        Disponible
+                                    </span>
 
-                                    <h4 class="fw-bold">{{ producto.nombre }}</h4>
+                                </div>
 
-                                    <p class="text-secondary">{{ producto.descripcion }}</p>
+                                <div class="food-content">
 
-                                    <div class="precio">
+                                    <h4>{{ producto.nombre }}</h4>
+
+                                    <p class="food-description">
+                                        {{ producto.descripcion }}
+                                    </p>
+
+                                    <div class="food-price">
                                         ${{ producto.precio|floatformat:"0g" }}
                                     </div>
 
-                                    {% if user.is_authenticated %}
+                                    <div class="admin-actions">
 
                                         <a href="{% url 'editar_producto' producto.id %}"
-                                           class="btn btn-warning mt-3">
-                                            Editar producto
+                                           class="btn btn-warning btn-sm">
+                                            Editar
                                         </a>
 
                                         <form method="POST"
                                               action="{% url 'deshabilitar_producto' producto.id %}"
-                                              onsubmit="return confirm('¿Estás seguro de deshabilitar este producto?');">
+                                              onsubmit="return confirm('¿Deshabilitar este producto?');">
 
                                             {% csrf_token %}
 
-                                            <button type="submit" class="btn btn-danger mt-2">
-                                                Deshabilitar producto
+                                            <button type="submit"
+                                                    class="btn btn-danger btn-sm">
+                                                Deshabilitar
                                             </button>
 
                                         </form>
 
-                                    {% endif %}
+                                    </div>
 
                                 </div>
-                            </div>
 
-                        {% endwith %}
+                            </article>
+
+                        </div>
+
                     {% empty %}
 
-                        <div class="col-12 text-center py-4">
-                            <h5>Este menú no tiene productos disponibles.</h5>
+                        <div class="col-12">
+                            <div class="empty-products">
+                                <h4>No hay productos habilitados</h4>
+                                <p>Registra nuevos productos para el catálogo.</p>
+                            </div>
                         </div>
 
                     {% endfor %}
 
                 </div>
 
-                <div id="sin-resultados" class="text-center py-4">
-                    <h5>No se encontraron productos con esa búsqueda.</h5>
+                <!-- MENSAJE DEL BUSCADOR -->
+                <div id="sin-resultados"
+                     class="empty-products mt-3"
+                     style="display:none">
+                    No encontramos productos con ese nombre.
+                </div>
+
+                <!-- ================================== -->
+                <!-- VISTA ADMINISTRADOR: DESHABILITADOS -->
+                <!-- ================================== -->
+
+                <div class="disabled-section">
+
+                    <div class="section-heading">
+
+                        <div>
+                            <span class="section-tag">GESTIÓN ADMINISTRATIVA</span>
+                            <h2>Productos deshabilitados</h2>
+                            <p>Productos que no están disponibles actualmente.</p>
+                        </div>
+
+                        <span class="admin-label">
+                            Solo administrador
+                        </span>
+
+                    </div>
+
+                    <div class="row g-4">
+
+                        {% for producto in productos_inactivos %}
+
+                            <div class="col-md-6 col-xl-4">
+
+                                <article class="food-card disabled-card">
+
+                                    <div class="food-image-container">
+
+                                        {% if producto.imagen %}
+                                            <img src="{{ producto.imagen.url }}"
+                                                 class="food-image"
+                                                 alt="{{ producto.nombre }}"
+                                                 loading="lazy">
+                                        {% else %}
+                                            <div class="food-image-placeholder">
+                                                Sin imagen
+                                            </div>
+                                        {% endif %}
+
+                                        <span class="disabled-status">
+                                            Deshabilitado
+                                        </span>
+
+                                    </div>
+
+                                    <div class="food-content">
+
+                                        <h4>{{ producto.nombre }}</h4>
+
+                                        <p class="food-description">
+                                            {{ producto.descripcion }}
+                                        </p>
+
+                                        <div class="food-price">
+                                            ${{ producto.precio|floatformat:"0g" }}
+                                        </div>
+
+                                        <div class="admin-actions">
+
+                                            <a href="{% url 'editar_producto' producto.id %}"
+                                               class="btn btn-warning btn-sm">
+                                                Editar
+                                            </a>
+
+                                            <form method="POST"
+                                                  action="{% url 'habilitar_producto' producto.id %}">
+
+                                                {% csrf_token %}
+
+                                                <button type="submit"
+                                                        class="btn btn-success btn-sm">
+                                                    Habilitar
+                                                </button>
+
+                                            </form>
+
+                                        </div>
+
+                                    </div>
+
+                                </article>
+
+                            </div>
+
+                        {% empty %}
+
+                            <div class="col-12">
+                                <div class="empty-products">
+                                    No hay productos deshabilitados.
+                                </div>
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
                 </div>
 
             {% else %}
 
-                <div class="alert alert-warning">
-                    No existe un menú registrado para esta fecha.
+                <!-- ================================== -->
+                <!-- VISTA CLIENTE: SOLO MENÚ DEL DÍA -->
+                <!-- ================================== -->
+
+                <div class="catalog-toolbar">
+
+                    <h3>Productos del menú</h3>
+
+                    <input type="search"
+                           id="buscador"
+                           class="form-control ql-search"
+                           placeholder="Buscar producto..."
+                           aria-label="Buscar producto">
+
+                </div>
+
+                <div class="row g-4" id="lista-productos">
+
+                    {% if menu %}
+
+                        {% for asociacion in productos_menu %}
+
+                            <div class="col-md-6 col-xl-4 producto-item"
+                                 data-nombre="{{ asociacion.producto.nombre|lower }}">
+
+                                <article class="food-card">
+
+                                    <div class="food-image-container">
+
+                                        {% if asociacion.producto.imagen %}
+                                            <img src="{{ asociacion.producto.imagen.url }}"
+                                                 class="food-image"
+                                                 alt="{{ asociacion.producto.nombre }}"
+                                                 loading="lazy">
+                                        {% else %}
+                                            <div class="food-image-placeholder">
+                                                Sin imagen
+                                            </div>
+                                        {% endif %}
+
+                                        <span class="food-status">
+                                            Disponible
+                                        </span>
+
+                                    </div>
+
+                                    <div class="food-content">
+
+                                        <h4>
+                                            {{ asociacion.producto.nombre }}
+                                        </h4>
+
+                                        <p class="food-description">
+                                            {{ asociacion.producto.descripcion }}
+                                        </p>
+
+                                        <div class="food-price">
+                                            ${{ asociacion.producto.precio|floatformat:"0g" }}
+                                        </div>
+
+                                    </div>
+
+                                </article>
+
+                            </div>
+
+                        {% empty %}
+
+                            <div class="col-12">
+                                <div class="empty-products">
+                                    <h4>Este menú todavía no tiene productos.</h4>
+                                </div>
+                            </div>
+
+                        {% endfor %}
+
+                    {% else %}
+
+                        <div class="col-12">
+                            <div class="empty-products">
+                                <h4>No hay menú disponible para esta fecha.</h4>
+                                <p>Selecciona otra fecha para consultar sus productos.</p>
+                            </div>
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+                <!-- MENSAJE DEL BUSCADOR -->
+                <div id="sin-resultados"
+                     class="empty-products mt-3"
+                     style="display:none">
+                    No encontramos productos con ese nombre.
                 </div>
 
             {% endif %}
 
         </section>
 
-        {% if user.is_authenticated %}
+        <!-- ================================== -->
+        <!-- MENÚ DEL DÍA -->
+        <!-- ================================== -->
 
-            <section class="mt-5">
+        <aside class="col-lg-4">
 
-                <hr class="mb-4">
+            <div class="menu-panel">
 
-                <h3 class="fw-bold mb-4">
-                    Productos deshabilitados
-                    <span class="badge bg-danger">No disponibles</span>
-                </h3>
+                <div class="menu-header">
 
-                <div class="row g-4">
+                    <div>
+                        <span class="section-tag">PARA HOY</span>
+                        <h2>Menú del día</h2>
+                    </div>
 
-                    {% for producto in productos_inactivos %}
+                    <a href="{% url 'producto_lista' %}"
+                       class="today-button">
+                        Hoy
+                    </a>
 
-                        <div class="col-md-6 col-lg-4">
-                            <div class="producto">
+                </div>
 
-                                {% if producto.imagen %}
-                                    <img src="{{ producto.imagen.url }}"
-                                         alt="{{ producto.nombre }}"
-                                         class="img-fluid rounded mb-3 producto-imagen producto-imagen-deshabilitado">
-                                {% else %}
-                                    <div class="bg-light rounded mb-3 d-flex align-items-center justify-content-center producto-imagen">
-                                        <span class="text-secondary">Sin imagen disponible</span>
-                                    </div>
-                                {% endif %}
+                <!-- CONSULTA POR FECHA -->
+                <form method="GET"
+                      action="{% url 'producto_lista' %}"
+                      class="date-form">
 
-                                <span class="badge bg-danger mb-3">Deshabilitado</span>
+                    <label for="fecha">
+                        Consultar otra fecha
+                    </label>
 
-                                <h4 class="fw-bold">{{ producto.nombre }}</h4>
+                    <div class="input-group">
 
-                                <p class="text-secondary">{{ producto.descripcion }}</p>
+                        <input type="date"
+                               name="fecha"
+                               id="fecha"
+                               class="form-control"
+                               value="{{ fecha|date:'Y-m-d' }}">
 
-                                <div class="precio">
-                                    ${{ producto.precio|floatformat:"0g" }}
-                                </div>
+                        <button type="submit" class="btn btn-ql">
+                            Ver
+                        </button>
 
-                                <a href="{% url 'editar_producto' producto.id %}"
-                                   class="btn btn-warning mt-3">
-                                    Editar producto
-                                </a>
+                    </div>
 
-                                <form method="POST"
-                                      action="{% url 'habilitar_producto' producto.id %}">
+                </form>
 
-                                    {% csrf_token %}
+                <div class="menu-date">
+                    Menú del {{ fecha|date:"d/m/Y" }}
+                </div>
 
-                                    <button type="submit" class="btn btn-success mt-2">
-                                        Habilitar producto
-                                    </button>
+                {% if menu %}
 
-                                </form>
+                    {% for asociacion in productos_menu %}
+
+                        <article class="menu-food-card">
+
+                            <div class="menu-food-info">
+
+                                <h4>
+                                    {{ asociacion.producto.nombre }}
+                                </h4>
+
+                                <p>
+                                    {{ asociacion.producto.descripcion }}
+                                </p>
+
+                                <strong>
+                                    ${{ asociacion.producto.precio|floatformat:"0g" }}
+                                </strong>
 
                             </div>
-                        </div>
+
+                        </article>
 
                     {% empty %}
 
-                        <div class="col-12 text-center py-4">
-                            <h5>No hay productos deshabilitados.</h5>
+                        <div class="empty-menu">
+                            Este menú todavía no tiene productos.
                         </div>
 
                     {% endfor %}
 
-                </div>
+                {% else %}
 
-            </section>
+                    <div class="empty-menu">
 
-        {% endif %}
+                        <div class="empty-menu-icon">🍽</div>
 
-    </main>
+                        <h4>Sin menú disponible</h4>
 
-    <footer>
-        <p class="mb-0">QUICKLUNCH</p>
-    </footer>
+                        <p>
+                            No existe un menú registrado para esta fecha.
+                        </p>
 
-    <script>
-        const buscador = document.getElementById("buscador");
-        const productos = document.querySelectorAll(".producto-item");
-        const mensaje = document.getElementById("sin-resultados");
+                        {% if user.is_authenticated and user.is_staff %}
+                            <a href="{% url 'crear_menu' %}"
+                               class="btn btn-ql">
+                                Crear menú
+                            </a>
+                        {% endif %}
 
-        if (buscador) {
-            buscador.addEventListener("input", function() {
-                let encontrados = 0;
+                    </div>
 
-                productos.forEach(function(producto) {
-                    if (producto.dataset.nombre.toLowerCase().includes(buscador.value.toLowerCase())) {
-                        producto.style.display = "";
-                        encontrados++;
-                    } else {
-                        producto.style.display = "none";
-                    }
-                });
+                {% endif %}
 
-                mensaje.style.display = encontrados > 0 ? "none" : "block";
+                <a href="{% url 'lista_menus' %}"
+                   class="all-menus-button">
+                    Ver todos los menús
+                </a>
+
+            </div>
+
+        </aside>
+
+    </div>
+
+</main>
+
+<!-- FOOTER -->
+<footer class="ql-footer">
+    <div class="container">
+        <strong>QUICKLUNCH</strong>
+        <p>Comida rica, simple y cerca de ti.</p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- BUSCADOR -->
+<script>
+    const buscador = document.getElementById("buscador");
+    const productos = document.querySelectorAll(".producto-item");
+    const mensaje = document.getElementById("sin-resultados");
+
+    if (buscador) {
+
+        buscador.addEventListener("input", function() {
+
+            let encontrados = 0;
+            const busqueda = buscador.value.toLowerCase().trim();
+
+            productos.forEach(function(producto) {
+
+                const coincide = producto.dataset.nombre.includes(busqueda);
+
+                producto.style.display = coincide ? "" : "none";
+
+                if (coincide) {
+                    encontrados++;
+                }
+
             });
-        }
-    </script>
+
+            if (mensaje) {
+                mensaje.style.display =
+                    encontrados > 0 ? "none" : "block";
+            }
+
+        });
+
+    }
+</script>
 
 </body>
 </html>
