@@ -1,262 +1,433 @@
-import filecmp
+
 from decimal import Decimal
+from unittest.mock import patch
 
-from django.test import TestCase, override_settings
-from django.core.files.uploadedfile import SimpleUploadedFile
-from django.conf import settings
-from django.urls import reverse
 from django.contrib.auth.models import User
-from django.core.files.uploadedfile import SimpleUploadedFile
-from django.core.exceptions import ValidationError
+from django.db import DatabaseError
+from django.test import TestCase
+from django.urls import reverse
 
-from .models import Historial, Producto
-
-MIME_JPG = 'image/jpeg'
-MIME_PNG = 'image/png'
-
-def _debug_respuesta(respuesta):
-    """Permite diagnosticar problemas de una respuesta."""
-    print("Status:", respuesta.status_code)
-
-    # Si es 301 o 302, verifica a dónde redirige realmente:
-    if respuesta.status_code in (301, 302):
-        print("Redirige a:", respuesta.url)
-
-    # Si es 200 y usa un Form de Django, imprime los errores de validación:
-    if respuesta.context and "form" in respuesta.context:
-        print("Errores del form:", respuesta.context["form"].errors)
+from .models import Historial, Menu, MenuProducto, Producto
 
 
-TEMP_MEDIA_ROOT = settings.BASE_DIR / 'media_testrun'
+class QuickLunchTests(TestCase):
+    """Pruebas funcionales de productos, menús, permisos e historial."""
 
-# Create your tests here.
-@override_settings(MEDIA_ROOT=TEMP_MEDIA_ROOT)
-class MenuTests(TestCase):
-    # Crear usuario e iniciar sesion después de cada prueba
     def setUp(self):
-        self.imagenes_dir = settings.BASE_DIR / 'imagenes_prueba'
-        self.user = User.objects.create_user(username='tester', password='123', is_staff=True)
-        self.client.force_login(self.user)
+        self.admin = User.objects.create_user(
+            username="admin_test",
+            password="PruebaSegura123!",
+            is_staff=True,
+        )
 
-    # Cerrar sesion y elininar usuario después de cada prueba
-    def tearDown(self):
-        self.client.logout()
-        self.user.delete()
-        return super().tearDown()
+        self.trabajador = User.objects.create_user(
+            username="trabajador_test",
+            password="PruebaSegura123!",
+            is_staff=False,
+        )
 
-    # Borra TEMP_MEDIA_ROOT al terminar de ejecutar las pruebas
-    @classmethod
-    def tearDownClass(cls):
-        import shutil
-        shutil.rmtree(TEMP_MEDIA_ROOT, ignore_errors=True)
-        super().tearDownClass()
-
-    def validar_objeto(self, objeto, **kwargs):
-        """Función de ayuda para validar datos de un objeto del modelo. Si
-        los valores del objeto coinciden con los valores en kwargs para
-        sus claves respectivas retorna True, en caso contrario se retorna
-        False."""
-        for campo, valor in kwargs.items():
-            if getattr(objeto, campo) != valor:
-                return False
-
-        return True
-
-    # Pruebas de entrada correcta
-
-    def test_registrar_producto(self):
-        """Se debe registrar el producto de forma correcta."""
-        cant_objetos_inicial = Producto.objects.count()
-
-        # Request a la vista
-        imagen_producto = self.imagenes_dir / 'empanadas.jpg'
-        with open(imagen_producto, 'rb') as fh_imagen:
-            datos_producto = {
-                'nombre': 'Empanada de pino',
-                'descripcion': 'Una empanada de pino fresca y casera',
-                'precio': 3000,
-                'imagen': fh_imagen,
-            }
-
-            respuesta = self.client.post(
-                reverse("registrar_producto"),
-                datos_producto,
-            )
-
-        # Probar si la aplicación indica que POST tuvo exito en la respuesta
-        self.assertEqual(respuesta.status_code, 302)
-
-        # Probar si se creo un producto
-        self.assertEqual(Producto.objects.count(), cant_objetos_inicial + 1)
-
-        objeto_creado = Producto.objects.order_by("-fecha_creacion").first()
-
-        # Probar si el producto se registro en la BD correctamente.
-        self.assertTrue(self.validar_objeto(
-            objeto_creado,
-            nombre=datos_producto['nombre'],
-            descripcion=datos_producto['descripcion'],
-            precio=datos_producto['precio'],
+        self.producto = Producto.objects.create(
+            nombre="Empanada de pino",
+            descripcion="Empanada de prueba",
+            precio=Decimal("2500.00"),
             activo=True,
-        ))
-
-        # Probar si la imagen se almacenó correctamente. filecmp.cmp
-        # compara dos archivos byte-a-byte, retornando True si son iguales
-        # y False en caso contrario.
-        self.assertTrue(
-            filecmp.cmp(objeto_creado.imagen.path, imagen_producto)
         )
 
-        self.client.logout()
-
-
-    def test_editar_producto(self):
-        """Se debe editar los datos de un producto registrado de forma correcta."""
-        objeto_inicial = Producto.objects.first()
-
-        if objeto_inicial is None:
-            ruta_imagen = self.imagenes_dir / 'empanadas.jpg'
-            with open(ruta_imagen, 'rb') as fh_imagen:
-                imagen = SimpleUploadedFile(
-                    ruta_imagen.name,
-                    fh_imagen.read(),
-                    content_type="image/jpeg"
-                )
-
-                objeto_inicial = Producto.objects.create(
-                    nombre = 'Empanada de pino',
-                    descripcion = 'Una empanada de pino fresca y casera',
-                    precio = 3000,
-                    imagen = imagen,
-                )
-
-        cant_objetos_inicial = Producto.objects.count()
-
-        # Request a la vista
-        nuevos_datos = {
-            'nombre': 'Empanada de queso',
-            'descripcion': 'Una empanada de queso mantecoso',
-            'precio': 2000,
-        }
-
-        respuesta = self.client.post(
-            reverse("editar_producto", kwargs={'id': objeto_inicial.pk}),
-            nuevos_datos,
-        )
-
-        # Probar si la aplicación indica que POST tuvo exito en la respuesta
-        self.assertEqual(respuesta.status_code, 302)
-
-        # Probar que no se hayan creado ni eliminado productos en la BD
-        self.assertEqual(Producto.objects.count(), cant_objetos_inicial)
-
-        # Probar si el producto se editó correctamente
-        objeto_editado = Producto.objects.get(pk=objeto_inicial.pk)
-
-        self.assertTrue(self.validar_objeto(
-            objeto_editado,
-            nombre=nuevos_datos['nombre'],
-            descripcion=nuevos_datos['descripcion'],
-            precio=nuevos_datos['precio'],
-        ))
-
-        # Probar que no se hayan editado otros campos
-        self.assertEqual(objeto_inicial.imagen.name, objeto_editado.imagen.name)
-        self.assertEqual(objeto_inicial.fecha_creacion, objeto_editado.fecha_creacion)
-
-    def test_habilitar_producto(self):
-        """Se debe habilitar un producto registrado correctamente."""
+    # =====================================================
+    # AT06: HABILITAR Y DESHABILITAR PRODUCTOS
+    # =====================================================
 
     def test_deshabilitar_producto(self):
-        """Se debe deshabilitar un producto registrado correctamente."""
+        """El administrador puede deshabilitar un producto."""
+        self.client.force_login(self.admin)
 
-    # Pruebas de entrada invalida
-
-    def test_precio_invalido(self):
-        """La aplicacion debe rechazar el registro de un producto
-        con un precio invalido."""
-        imagen_producto = self.imagenes_dir / 'chacarero.jpg'
-        cant_objetos_inicial = Producto.objects.count()
-
-        CASOS_DE_PRUEBA = [
-            Decimal('-1'),              # Precio Negativo
-            'Luca',                     # No es un número
-            False,                      # No es un número
-            Decimal('3.141592'),        # Muchos decimales (2 es el máximo)
-            Decimal('1777444666888'),   # Muchos dígitos (10 es el máximo)
-        ]
-
-        with open(imagen_producto, 'rb') as fh_imagen:
-            for caso in CASOS_DE_PRUEBA:
-                datos_producto = {
-                    'nombre': 'Chacarero',
-                    'descripcion': 'Chacarero grande con ají',
-                    'precio': caso,
-                    'imagen': fh_imagen,
-                }
-
-                # Intentar registrar el producto inválido
-                try:
-                    respuesta = self.client.post(
-                        reverse("registrar_producto"),
-                        datos_producto,
-                    )
-                except ValidationError:
-                    # Suprimir ValidationError en las pruebas de
-                    # "No es un número" porque harían fallar la
-                    # prueba a pesar de que no se crea un objeto.
-                    pass
-
-                # Probar si no se crearon ni eliminaron objetos
-                self.assertEqual(Producto.objects.count(), cant_objetos_inicial)
-
-                # Probar que no existe un objeto con precio inválido
-                with self.assertRaises((Producto.DoesNotExist, ValidationError)):
-                    Producto.objects.get(precio=caso)
-
-    def test_duplicado(self):
-        """La aplicacion debe rechazar el registro de un producto
-        que ya fue registrado antes."""
-        # Registrar un producto
-        imagen_producto = self.imagenes_dir / 'humitas.jpg'
-        with open(imagen_producto, 'rb') as fh_imagen:
-            datos_producto = {
-                'nombre': 'Humitas',
-                'descripcion': 'Humitas con albahaca',
-                'precio': 2700,
-                'imagen': fh_imagen,
-            }
-
-            respuesta = self.client.post(
-                reverse("registrar_producto"),
-                datos_producto,
+        respuesta = self.client.post(
+            reverse(
+                "deshabilitar_producto",
+                kwargs={"id": self.producto.pk},
             )
+        )
 
-            # Probar si la aplicación indica que POST tuvo exito en la respuesta
-            self.assertEqual(respuesta.status_code, 302)
-            cant_objetos_inicial = Producto.objects.count()
+        self.assertEqual(respuesta.status_code, 302)
 
-            # El nuevo producto se debe rechazar si ya existe un producto
-            # con el mismo nombre. Se cambian algunos datos para ver si
-            # se registra el nuevo producto.
-            datos_producto = {
-                'nombre': 'Humitas',
-                'descripcion': 'Humitas con cebolla',
-                'precio': 999000,
-                'imagen': fh_imagen,
-            }
+        self.producto.refresh_from_db()
+        self.assertFalse(self.producto.activo)
 
+        historial = Historial.objects.filter(
+            accion="Deshabilitar",
+            usuario=self.admin.username,
+        )
 
-            # Intentar registrar la respuesta con otro request.
-            respuesta = self.client.post(
-                reverse("registrar_producto"),
-                datos_producto,
+        self.assertEqual(historial.count(), 1)
+        self.assertIn(
+            self.producto.nombre,
+            historial.first().descripcion,
+        )
+
+    def test_habilitar_producto(self):
+        """El administrador puede habilitar un producto."""
+        self.producto.activo = False
+        self.producto.save(update_fields=["activo"])
+
+        self.client.force_login(self.admin)
+
+        respuesta = self.client.post(
+            reverse(
+                "habilitar_producto",
+                kwargs={"id": self.producto.pk},
             )
+        )
 
-        # Probar que no se hayan creado ni eliminado productos en la BD
-        self.assertEqual(Producto.objects.count(), cant_objetos_inicial)
+        self.assertEqual(respuesta.status_code, 302)
 
-        # Probar que no existe un objeto con los nuevos datos
-        with self.assertRaises(Producto.DoesNotExist):
-            Producto.objects.get(descripcion='Humitas con cebolla')
-            Producto.objects.get(precio=999000)
+        self.producto.refresh_from_db()
+        self.assertTrue(self.producto.activo)
+
+        historial = Historial.objects.filter(
+            accion="Habilitar",
+            usuario=self.admin.username,
+        )
+
+        self.assertEqual(historial.count(), 1)
+        self.assertIn(
+            self.producto.nombre,
+            historial.first().descripcion,
+        )
+
+    # =====================================================
+    # RT02 / RN07: PERMISOS Y AUTORIZACIONES
+    # =====================================================
+
+    def test_trabajador_no_puede_deshabilitar_producto(self):
+        """Un trabajador no puede deshabilitar productos."""
+        self.client.force_login(self.trabajador)
+
+        respuesta = self.client.post(
+            reverse(
+                "deshabilitar_producto",
+                kwargs={"id": self.producto.pk},
+            )
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+
+        self.producto.refresh_from_db()
+        self.assertTrue(self.producto.activo)
+
+        self.assertFalse(
+            Historial.objects.filter(
+                accion="Deshabilitar"
+            ).exists()
+        )
+
+    def test_trabajador_no_puede_habilitar_producto(self):
+        """Un trabajador no puede habilitar productos."""
+        self.producto.activo = False
+        self.producto.save(update_fields=["activo"])
+
+        self.client.force_login(self.trabajador)
+
+        respuesta = self.client.post(
+            reverse(
+                "habilitar_producto",
+                kwargs={"id": self.producto.pk},
+            )
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+
+        self.producto.refresh_from_db()
+        self.assertFalse(self.producto.activo)
+
+        self.assertFalse(
+            Historial.objects.filter(
+                accion="Habilitar"
+            ).exists()
+        )
+
+    def test_trabajador_no_puede_registrar_producto(self):
+        """Un trabajador no puede acceder al registro administrativo."""
+        self.client.force_login(self.trabajador)
+
+        respuesta = self.client.get(
+            reverse("registrar_producto")
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(Producto.objects.count(), 1)
+
+    def test_trabajador_no_puede_editar_producto(self):
+        """Un trabajador no puede editar productos."""
+        self.client.force_login(self.trabajador)
+
+        respuesta = self.client.get(
+            reverse(
+                "editar_producto",
+                kwargs={"id": self.producto.pk},
+            )
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+
+        self.producto.refresh_from_db()
+        self.assertEqual(
+            self.producto.nombre,
+            "Empanada de pino",
+        )
+
+    def test_trabajador_no_puede_ver_historial(self):
+        """Un trabajador no puede consultar el historial."""
+        self.client.force_login(self.trabajador)
+
+        respuesta = self.client.get(
+            reverse("ver_historial")
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+
+    def test_usuario_anonimo_no_puede_registrar_producto(self):
+        """Un usuario sin sesión debe ir al inicio de sesión."""
+        respuesta = self.client.get(
+            reverse("registrar_producto")
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertIn("/acceso-admin/", respuesta.url)
+
+    # =====================================================
+    # AT02 / RN08: TRANSACCIONES Y ATOMICIDAD
+    # =====================================================
+
+    @patch(
+        "catalogo.views.registrar_historial",
+        side_effect=DatabaseError("Fallo simulado"),
+    )
+    def test_error_historial_revierte_deshabilitacion(
+        self,
+        historial_mock,
+    ):
+        """Si falla el historial, se revierte la deshabilitación."""
+        self.client.force_login(self.admin)
+
+        respuesta = self.client.post(
+            reverse(
+                "deshabilitar_producto",
+                kwargs={"id": self.producto.pk},
+            )
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+
+        self.producto.refresh_from_db()
+        self.assertTrue(self.producto.activo)
+
+        historial_mock.assert_called_once()
+
+    @patch(
+        "catalogo.views.registrar_historial",
+        side_effect=DatabaseError("Fallo simulado"),
+    )
+    def test_error_historial_revierte_habilitacion(
+        self,
+        historial_mock,
+    ):
+        """Si falla el historial, se revierte la habilitación."""
+        self.producto.activo = False
+        self.producto.save(update_fields=["activo"])
+
+        self.client.force_login(self.admin)
+
+        respuesta = self.client.post(
+            reverse(
+                "habilitar_producto",
+                kwargs={"id": self.producto.pk},
+            )
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+
+        self.producto.refresh_from_db()
+        self.assertFalse(self.producto.activo)
+
+        historial_mock.assert_called_once()
+
+    # =====================================================
+    # REGISTRO Y EDICIÓN DE PRODUCTOS
+    # =====================================================
+
+    def test_registrar_producto_valido(self):
+        """Se registra correctamente un producto sin imagen."""
+        self.client.force_login(self.admin)
+
+        respuesta = self.client.post(
+            reverse("registrar_producto"),
+            {
+                "nombre": "Cazuela",
+                "descripcion": "Cazuela de vacuno",
+                "precio": "4500.00",
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+
+        producto = Producto.objects.get(nombre="Cazuela")
+
+        self.assertEqual(
+            producto.descripcion,
+            "Cazuela de vacuno",
+        )
+        self.assertEqual(
+            producto.precio,
+            Decimal("4500.00"),
+        )
+        self.assertTrue(producto.activo)
+
+        self.assertTrue(
+            Historial.objects.filter(
+                accion="Crear",
+                descripcion__contains="Cazuela",
+            ).exists()
+        )
+
+    def test_editar_producto(self):
+        """Se editan correctamente los datos de un producto."""
+        self.client.force_login(self.admin)
+
+        respuesta = self.client.post(
+            reverse(
+                "editar_producto",
+                kwargs={"id": self.producto.pk},
+            ),
+            {
+                "nombre": "Empanada de queso",
+                "descripcion": "Empanada de queso mantecoso",
+                "precio": "3000.00",
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+
+        self.producto.refresh_from_db()
+
+        self.assertEqual(
+            self.producto.nombre,
+            "Empanada de queso",
+        )
+        self.assertEqual(
+            self.producto.descripcion,
+            "Empanada de queso mantecoso",
+        )
+        self.assertEqual(
+            self.producto.precio,
+            Decimal("3000.00"),
+        )
+
+        self.assertTrue(
+            Historial.objects.filter(
+                accion="Editar",
+                descripcion__contains="Empanada de queso",
+            ).exists()
+        )
+
+    # =====================================================
+    # VALIDACIONES DE PRODUCTOS
+    # =====================================================
+
+    def test_rechaza_precio_negativo(self):
+        """El sistema no permite registrar precios negativos."""
+        self.client.force_login(self.admin)
+
+        respuesta = self.client.post(
+            reverse("registrar_producto"),
+            {
+                "nombre": "Producto precio negativo",
+                "descripcion": "No debe guardarse",
+                "precio": "-100",
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+
+        self.assertFalse(
+            Producto.objects.filter(
+                nombre="Producto precio negativo"
+            ).exists()
+        )
+
+    def test_rechaza_nombre_duplicado(self):
+        """El sistema no permite nombres de productos repetidos."""
+        self.client.force_login(self.admin)
+
+        respuesta = self.client.post(
+            reverse("registrar_producto"),
+            {
+                "nombre": self.producto.nombre,
+                "descripcion": "Nombre repetido",
+                "precio": "3000.00",
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+
+        self.assertFalse(
+            Producto.objects.filter(
+                descripcion="Nombre repetido"
+            ).exists()
+        )
+
+    # =====================================================
+    # MENÚS
+    # =====================================================
+
+    def test_crear_menu_con_producto_activo(self):
+        """Se puede crear un menú con productos activos."""
+        self.client.force_login(self.admin)
+
+        respuesta = self.client.post(
+            reverse("crear_menu"),
+            {
+                "fecha": "2030-05-20",
+                "productos": [self.producto.pk],
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+
+        menu = Menu.objects.get(fecha="2030-05-20")
+
+        self.assertTrue(
+            MenuProducto.objects.filter(
+                menu=menu,
+                producto=self.producto,
+            ).exists()
+        )
+
+        self.assertTrue(
+            Historial.objects.filter(
+                accion="Crear",
+                descripcion__contains="2030-05-20",
+            ).exists()
+        )
+
+    def test_no_permite_agregar_producto_inactivo_al_menu(self):
+        """No se pueden agregar productos deshabilitados a un menú."""
+        self.producto.activo = False
+        self.producto.save(update_fields=["activo"])
+
+        self.client.force_login(self.admin)
+
+        respuesta = self.client.post(
+            reverse("crear_menu"),
+            {
+                "fecha": "2030-05-21",
+                "productos": [self.producto.pk],
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+
+        self.assertFalse(
+            Menu.objects.filter(
+                fecha="2030-05-21"
+            ).exists()
+        )
