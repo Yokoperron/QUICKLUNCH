@@ -44,13 +44,13 @@ pip install -r requirements.txt
 
 ## 2. Configurar variables de entorno
 
-Copia `.env.example` como `.env` y completa los valores:
+Copia `.env.` como `.env` y completa los valores:
 
 ```powershell
-copy .env.example .env      # Windows
+copy .env .env      # Windows
 ```
 ```bash
-cp .env.example .env        # Linux / macOS
+cp .env .env        # Linux / macOS
 ```
 
 | Variable | Uso |
