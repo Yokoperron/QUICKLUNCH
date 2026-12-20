@@ -47,10 +47,10 @@ pip install -r requirements.txt
 Copia `.env.` como `.env` y completa los valores:
 
 ```powershell
-copy .env .env      # Windows
+copy .env     # Windows
 ```
 ```bash
-cp .env .env        # Linux / macOS
+cp .env     # Linux / macOS
 ```
 
 | Variable | Uso |
