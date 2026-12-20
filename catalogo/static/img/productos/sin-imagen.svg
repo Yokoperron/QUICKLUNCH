@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520">
+  <rect width="800" height="520" fill="#f1eee8"/>
+  <rect x="260" y="115" width="280" height="220" rx="22" fill="#ded8ce"/>
+  <circle cx="350" cy="190" r="28" fill="#b6ad9f"/>
+  <path d="M285 305l90-85 60 55 45-38 35 68z" fill="#b6ad9f"/>
+  <text x="400" y="405" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" fill="#746d63">Imagen no disponible</text>
+</svg>

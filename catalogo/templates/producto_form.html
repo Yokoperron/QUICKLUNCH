@@ -86,7 +86,13 @@
                         <p class="fw-bold">Vista previa:</p>
 
                         <img id="vista-previa"
-                            src="#"
+                            {% if producto and producto.imagen %}
+                                src="{{ producto.imagen.url }}"
+                                style="display: block;"
+                            {% else %}
+                                src="#"
+                                style="display: none;"
+                            {% endif %}
                             alt="Vista previa de la imagen"
                             class="vista-previa-imagen">
                     </div>

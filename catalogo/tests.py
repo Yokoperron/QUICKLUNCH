@@ -431,3 +431,214 @@ class QuickLunchTests(TestCase):
                 fecha="2030-05-21"
             ).exists()
         )
+
+    # =====================================================
+    # COBERTURA ADICIONAL DE PERMISOS Y VALIDACIONES EV4
+    # =====================================================
+
+    def test_trabajador_no_puede_crear_menu(self):
+        """Un trabajador no puede crear menús ni dejar historial."""
+        self.client.force_login(self.trabajador)
+        respuesta = self.client.post(
+            reverse("crear_menu"),
+            {"fecha": "2030-06-01", "productos": [self.producto.pk]},
+        )
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertFalse(Menu.objects.filter(fecha="2030-06-01").exists())
+        self.assertFalse(Historial.objects.filter(accion="Crear").exists())
+
+    def test_trabajador_no_puede_eliminar_menu(self):
+        """Un trabajador no puede eliminar un menú existente."""
+        menu = Menu.objects.create(fecha="2030-06-02")
+        self.client.force_login(self.trabajador)
+        respuesta = self.client.post(
+            reverse("eliminar_menu", kwargs={"id": menu.pk})
+        )
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertTrue(Menu.objects.filter(pk=menu.pk).exists())
+
+    def test_trabajador_no_puede_editar_producto_por_post(self):
+        """La restricción de edición también se aplica a solicitudes POST."""
+        self.client.force_login(self.trabajador)
+        respuesta = self.client.post(
+            reverse("editar_producto", kwargs={"id": self.producto.pk}),
+            {
+                "nombre": "Cambio no autorizado",
+                "descripcion": "No debe guardarse",
+                "precio": "1000.00",
+            },
+        )
+        self.assertEqual(respuesta.status_code, 302)
+        self.producto.refresh_from_db()
+        self.assertEqual(self.producto.nombre, "Empanada de pino")
+        self.assertFalse(
+            Historial.objects.filter(descripcion__contains="Cambio no autorizado").exists()
+        )
+
+    def test_usuario_anonimo_no_puede_crear_menu(self):
+        """Una sesión anónima no puede ejecutar la creación de menús."""
+        respuesta = self.client.post(
+            reverse("crear_menu"),
+            {"fecha": "2030-06-03", "productos": [self.producto.pk]},
+        )
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertIn("/acceso-admin/", respuesta.url)
+        self.assertFalse(Menu.objects.filter(fecha="2030-06-03").exists())
+
+    def test_rechaza_nombre_vacio(self):
+        """No se registra un producto cuyo nombre solo contiene espacios."""
+        self.client.force_login(self.admin)
+        respuesta = self.client.post(
+            reverse("registrar_producto"),
+            {"nombre": "   ", "descripcion": "Vacío", "precio": "1000"},
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertFalse(Producto.objects.filter(descripcion="Vacío").exists())
+
+    def test_rechaza_nombre_duplicado_sin_distinguir_mayusculas(self):
+        """La validación evita duplicados con distinta capitalización."""
+        self.client.force_login(self.admin)
+        respuesta = self.client.post(
+            reverse("registrar_producto"),
+            {
+                "nombre": "EMPANADA DE PINO",
+                "descripcion": "Duplicado por mayúsculas",
+                "precio": "2500.00",
+            },
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(Producto.objects.filter(nombre__iexact="Empanada de pino").count(), 1)
+
+    def test_rechaza_menu_con_fecha_duplicada(self):
+        """No se crea un segundo menú para una fecha ya utilizada."""
+        Menu.objects.create(fecha="2030-06-04")
+        self.client.force_login(self.admin)
+        respuesta = self.client.post(
+            reverse("crear_menu"),
+            {"fecha": "2030-06-04", "productos": [self.producto.pk]},
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(Menu.objects.filter(fecha="2030-06-04").count(), 1)
+
+    def test_rechaza_menu_sin_productos(self):
+        """No se permite publicar un menú vacío."""
+        self.client.force_login(self.admin)
+        respuesta = self.client.post(
+            reverse("crear_menu"),
+            {"fecha": "2030-06-05", "productos": []},
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertFalse(Menu.objects.filter(fecha="2030-06-05").exists())
+
+    @patch(
+        "catalogo.views.registrar_historial",
+        side_effect=DatabaseError("Fallo simulado"),
+    )
+    def test_error_historial_revierte_creacion_menu(self, historial_mock):
+        """Un fallo del historial revierte menú y relaciones asociadas."""
+        self.client.force_login(self.admin)
+        respuesta = self.client.post(
+            reverse("crear_menu"),
+            {"fecha": "2030-06-06", "productos": [self.producto.pk]},
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertFalse(Menu.objects.filter(fecha="2030-06-06").exists())
+        self.assertFalse(
+            MenuProducto.objects.filter(menu__fecha="2030-06-06").exists()
+        )
+        historial_mock.assert_called_once()
+
+    @patch(
+        "catalogo.views.registrar_historial",
+        side_effect=DatabaseError("Fallo simulado"),
+    )
+    def test_error_historial_revierte_eliminacion_menu(self, historial_mock):
+        """Un fallo del historial conserva el menú y sus productos."""
+        menu = Menu.objects.create(fecha="2030-06-07")
+        MenuProducto.objects.create(menu=menu, producto=self.producto)
+        self.client.force_login(self.admin)
+        respuesta = self.client.post(
+            reverse("eliminar_menu", kwargs={"id": menu.pk})
+        )
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertTrue(Menu.objects.filter(pk=menu.pk).exists())
+        self.assertTrue(
+            MenuProducto.objects.filter(menu=menu, producto=self.producto).exists()
+        )
+        historial_mock.assert_called_once()
+
+    def test_producto_inactivo_no_aparece_en_catalogo_de_trabajador(self):
+        """El catálogo público oculta productos deshabilitados."""
+        self.producto.activo = False
+        self.producto.save(update_fields=["activo"])
+        self.client.force_login(self.trabajador)
+        respuesta = self.client.get(reverse("producto_lista"))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertNotContains(respuesta, "Empanada de pino")
+
+    def test_administrador_puede_ver_producto_inactivo(self):
+        """El administrador conserva la consulta de productos inactivos."""
+        self.producto.activo = False
+        self.producto.save(update_fields=["activo"])
+        self.client.force_login(self.admin)
+        respuesta = self.client.get(reverse("producto_lista"))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Empanada de pino")
+
+    @patch(
+        "catalogo.views.registrar_historial",
+        side_effect=DatabaseError("Fallo simulado"),
+    )
+    def test_error_historial_revierte_registro_producto(self, historial_mock):
+        """Un fallo del historial revierte el alta del producto."""
+        self.client.force_login(self.admin)
+        respuesta = self.client.post(
+            reverse("registrar_producto"),
+            {
+                "nombre": "Producto con historial fallido",
+                "descripcion": "No debe persistir",
+                "precio": "1800.00",
+            },
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertFalse(
+            Producto.objects.filter(nombre="Producto con historial fallido").exists()
+        )
+        historial_mock.assert_called_once()
+
+    @patch(
+        "catalogo.views.registrar_historial",
+        side_effect=DatabaseError("Fallo simulado"),
+    )
+    def test_error_historial_revierte_edicion_producto(self, historial_mock):
+        """Un fallo del historial revierte los cambios de edición."""
+        self.client.force_login(self.admin)
+        respuesta = self.client.post(
+            reverse("editar_producto", kwargs={"id": self.producto.pk}),
+            {
+                "nombre": "Nombre que no debe guardarse",
+                "descripcion": "Edición revertida",
+                "precio": "9999.00",
+            },
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.producto.refresh_from_db()
+        self.assertEqual(self.producto.nombre, "Empanada de pino")
+        self.assertEqual(self.producto.precio, Decimal("2500.00"))
+        historial_mock.assert_called_once()
+
+    def test_administrador_puede_eliminar_menu(self):
+        """El administrador puede eliminar un menú y queda historial."""
+        menu = Menu.objects.create(fecha="2030-06-08")
+        self.client.force_login(self.admin)
+        respuesta = self.client.post(
+            reverse("eliminar_menu", kwargs={"id": menu.pk})
+        )
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertFalse(Menu.objects.filter(pk=menu.pk).exists())
+        self.assertTrue(
+            Historial.objects.filter(
+                accion="Eliminar",
+                descripcion__contains="2030-06-08",
+            ).exists()
+        )

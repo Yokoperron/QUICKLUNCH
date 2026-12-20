@@ -1,8 +1,4 @@
-from django.db import models
-
-# Create your models here.
-
-
+from django.core.validators import MinValueValidator
 from django.db import models
 
 
@@ -25,7 +21,8 @@ class Producto(models.Model):
 
     precio = models.DecimalField(
         max_digits=10,
-        decimal_places=2
+        decimal_places=2,
+        validators=[MinValueValidator(0)],
     )
 
     activo = models.BooleanField(
@@ -39,6 +36,14 @@ class Producto(models.Model):
     fecha_actualizacion = models.DateTimeField(
         auto_now=True
     )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(precio__gte=0),
+                name="producto_precio_no_negativo",
+            )
+        ]
 
     def __str__(self):
         return self.nombre

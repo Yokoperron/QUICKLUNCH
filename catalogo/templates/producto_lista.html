@@ -1,5 +1,5 @@
 
-{% load static %}
+{% load static producto_tags %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -140,16 +140,11 @@
 
                                 <div class="food-image-container">
 
-                                    {% if producto.imagen %}
-                                        <img src="{{ producto.imagen.url }}"
+                                    <img src="{% if producto.imagen %}{{ producto.imagen.url }}{% else %}{% static producto|imagen_respaldo %}{% endif %}"
+                                             onerror="this.onerror=null;this.src='{% static producto|imagen_respaldo %}'"
                                              class="food-image"
                                              alt="{{ producto.nombre }}"
                                              loading="lazy">
-                                    {% else %}
-                                        <div class="food-image-placeholder">
-                                            Sin imagen
-                                        </div>
-                                    {% endif %}
 
                                     <span class="food-status">
                                         Disponible
@@ -247,16 +242,11 @@
 
                                     <div class="food-image-container">
 
-                                        {% if producto.imagen %}
-                                            <img src="{{ producto.imagen.url }}"
+                                        <img src="{% if producto.imagen %}{{ producto.imagen.url }}{% else %}{% static producto|imagen_respaldo %}{% endif %}"
+                                                 onerror="this.onerror=null;this.src='{% static producto|imagen_respaldo %}'"
                                                  class="food-image"
                                                  alt="{{ producto.nombre }}"
                                                  loading="lazy">
-                                        {% else %}
-                                            <div class="food-image-placeholder">
-                                                Sin imagen
-                                            </div>
-                                        {% endif %}
 
                                         <span class="disabled-status">
                                             Deshabilitado
@@ -347,16 +337,11 @@
 
                                     <div class="food-image-container">
 
-                                        {% if asociacion.producto.imagen %}
-                                            <img src="{{ asociacion.producto.imagen.url }}"
+                                        <img src="{% if asociacion.producto.imagen %}{{ asociacion.producto.imagen.url }}{% else %}{% static asociacion.producto|imagen_respaldo %}{% endif %}"
+                                                 onerror="this.onerror=null;this.src='{% static asociacion.producto|imagen_respaldo %}'"
                                                  class="food-image"
                                                  alt="{{ asociacion.producto.nombre }}"
                                                  loading="lazy">
-                                        {% else %}
-                                            <div class="food-image-placeholder">
-                                                Sin imagen
-                                            </div>
-                                        {% endif %}
 
                                         <span class="food-status">
                                             Disponible
